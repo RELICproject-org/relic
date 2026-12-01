@@ -1,16 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- No network, enforced by the browser: connect-src 'none' blocks every outgoing connection, even from libraries. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
+  <!-- Keep case text away from cloud spell-check and auto-translate services (browser features outside CSP's reach). -->
+  <meta name="google" content="notranslate">
   <title>RELIC</title>
   <link rel="icon" href="assets/relic-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body spellcheck="false" autocapitalize="off">
   <a class="skip" href="#main">Skip to content</a>
   <div id="app">
     <div class="unlock">

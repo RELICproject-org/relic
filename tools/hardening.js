@@ -56,6 +56,16 @@ function scan(root) {
       findings: grep(app, /indexedDB/, root, { allow: (rel) => rel === path.join('src', 'ui', 'storage.js') })
     },
     {
+      rule: 'Browser spell-check and auto-translate are switched off for the app (they can send typed text to cloud services)',
+      findings: (function () {
+        const html = fs.readFileSync(path.join(root, 'src', 'index.html'), 'utf8');
+        const need = [[/<html[^>]*translate="no"/, 'index.html <html> is missing translate="no"'],
+          [/<meta name="google" content="notranslate">/, 'index.html is missing the notranslate meta tag'],
+          [/<body[^>]*spellcheck="false"/, 'index.html <body> is missing spellcheck="false"']];
+        return need.filter(n => !n[0].test(html)).map(n => n[1]);
+      })()
+    },
+    {
       rule: 'No raw HTML insertion in the app (innerHTML, outerHTML, insertAdjacentHTML, document.write, eval)',
       findings: grep(app, /\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write|\beval\s*\(|new Function\s*\(/, root)
     },

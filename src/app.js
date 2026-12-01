@@ -85,7 +85,7 @@
   }
 
   function unlockForm(stored) {
-    var pass = h('input', { type: 'password', autocomplete: 'current-password', required: true });
+    var pass = h('input', { type: 'password', autocomplete: 'off', required: true });
     var err = h('p', { class: 'error', role: 'alert' });
     var btn = h('button', { class: 'btn primary', type: 'submit' }, 'Unlock');
     var form = h('form', { class: 'panel', onsubmit: function (e) {
@@ -108,8 +108,8 @@
   function createForm() {
     var name = h('input', { type: 'text', autocomplete: 'name', required: true });
     var org = h('input', { type: 'text', autocomplete: 'organization', value: A.pack.org_name || '' });
-    var p1 = h('input', { type: 'password', autocomplete: 'new-password', required: true, minlength: C.MIN_PASSPHRASE_LENGTH });
-    var p2 = h('input', { type: 'password', autocomplete: 'new-password', required: true });
+    var p1 = h('input', { type: 'password', autocomplete: 'off', required: true, minlength: C.MIN_PASSPHRASE_LENGTH });
+    var p2 = h('input', { type: 'password', autocomplete: 'off', required: true });
     var ack = D.checkbox('I understand there is no passphrase reset. If I forget it, this vault cannot be opened by anyone, including me.', false, { required: true });
     var err = h('p', { class: 'error', role: 'alert' });
     var btn = h('button', { class: 'btn primary', type: 'submit' }, 'Create vault');
@@ -143,7 +143,7 @@
       file.arrayBuffer().then(function (buf) {
         var bytes = new Uint8Array(buf);
         D.modal(function (close) {
-          var pass = h('input', { type: 'password', autocomplete: 'current-password', required: true, autofocus: true });
+          var pass = h('input', { type: 'password', autocomplete: 'off', required: true, autofocus: true });
           var err = h('p', { class: 'error', role: 'alert' });
           var btn = h('button', { class: 'btn primary', type: 'submit' }, 'Open backup');
           return h('form', { onsubmit: function (e) {

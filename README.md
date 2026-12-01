@@ -39,6 +39,10 @@ npm start
 
 Then open <http://localhost:8080/> in your browser. The server only listens on your own computer.
 
+**First run:** create your vault (your name, organization, a passphrase of 4–5 unrelated words). Then press **Q** anywhere to Quick Capture a fact. `docs/PRIVACY.md` has the one-page good-habits list.
+
+**Check your passphrase-strengthening speed once:** `npm test` prints "(took N ms on this machine)". If it's well under 400 ms, ask for the setting to be raised *before* creating your real vault.
+
 **Your vault lives inside the browser** you open RELIC in (encrypted, in the browser's own storage). Use **Settings → Download encrypted backup** regularly and keep the `.relic` file somewhere safe. Without your passphrase, that file (and the browser copy) is unreadable to anyone, including you. There is no password reset.
 
 ## Project layout
@@ -59,7 +63,7 @@ relic/
 │   └── counter-trafficking/pack.js   domain vocabulary and settings, as plain JSON
 ├── vendor/              libsodium.js and sql.js, stored locally (see vendor/README.md)
 ├── tests/smoke.js       the end-to-end test (`npm test`)
-├── tools/               local server, schema dump, offline/hardening checker
+├── tools/               local server, schema dump, hardening scan, optional browser walkthrough
 ├── docs/                CHARTER.md, PRIVACY.md, CRYPTO.md
 └── site/                landing page for relicproject.org
 ```

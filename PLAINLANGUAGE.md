@@ -121,3 +121,84 @@ The walkthrough passed opening the file directly *and* via `npm start`, with **0
 1. **Your vault lives in one browser.** Opening `index.html` by double-click and opening it through `npm start` are, to the browser, two different websites with two separate vaults. Some browsers also wipe data for files opened directly. **Pick one way and stick to it. Download an encrypted backup regularly.** The backup is the real copy.
 2. **The duplicate check only looks inside the same case**, and only for the same kind of thing (phone vs phone). Spotting a number across *different* cases is a natural next feature, not built yet.
 3. **Exported tip files are not encrypted.** That's unavoidable (the detective has to read them), but they land in your Downloads folder. Send them through a trusted channel and delete local copies afterwards; the export screen reminds you.
+
+---
+
+## Task 6 — The smoke test (`npm test`)
+
+**What was built.** One command that checks RELIC from end to end and prints plain-English PASS/FAIL lines: 53 checks, about 15 seconds. It needs nothing installed beyond Node.js and no internet.
+
+It does exactly what the spec asks, using the same engine files the browser runs:
+1. Creates a vault, a case, entities, two observations and a relationship.
+2. Exports the tip.
+3. Locks the vault and reopens it with the passphrase.
+4. Confirms every record decrypts and parses, the history chain validates end to end, and freshness ages are right.
+5. Proves tampering is caught three ways (see Task 3).
+
+It also checks:
+- the saved file contains none of the case's words and looks statistically random;
+- duplicates are spotted;
+- capture times can't be faked;
+- Classified stays hidden until unlocked, and the unlock is logged;
+- exports can't be used to inject code;
+- the engine runs with no pack at all (proof it's domain-neutral);
+- the whole hardening scan from Task 8 passes.
+
+**Three fragile parts.**
+1. **It tests the engine, not the clicking.** The real-browser walkthrough (`tools/browser-walkthrough.js`) covers the screens, but it needs Playwright installed, so it's a developer tool rather than part of `npm test`.
+2. **The test uses a fake clock** to jump three days ahead for the stale check. The app itself always uses the real clock; the test hook is clearly marked.
+3. **"All passed" means these scenarios passed,** not "no bugs exist". Real use (your two-week dogfood) will find things no test thought of.
+
+---
+
+## Task 7 — Landing page (`site/`)
+
+**What was built.** The relicproject.org landing page, built first and updated twice to match the referral framing and the v2 spec. It's a static page (`site/index.html` + `site/assets/`) that opens from disk and deploys untouched to Cloudflare Pages (drag the `site` folder in). It makes no outside requests, sets no cookies, and has no analytics. `site/_headers` sets browser security headers on Cloudflare.
+
+I re-checked every claim on the page against what's actually built:
+- **Accurate:** encrypted at rest, Quick Capture under a minute, duplicate flagging, freshness with amber flags, Classified with logged unlocks, no network requests, the one-page tip export. The "privacy docs" the page mentions now exist (`docs/PRIVACY.md`).
+- **Roadmap only:** future items (team sync, federation) appear only in the roadmap.
+
+**Three fragile parts.**
+1. **Placeholder links.** "View on GitHub", "Read the charter" and "Privacy" go nowhere until the GitHub repo exists. They're marked `data-placeholder` in `site/index.html`.
+2. **Copy drift.** If a feature changes, the page won't update itself. Re-read it before each release.
+3. **The `_headers` file is Cloudflare-specific.** Another host would need its own security header setup.
+
+---
+
+## Task 8 — Final hardening pass
+
+Run it any time with `npm run audit:offline` (it also runs inside `npm test`):
+
+```
+[x] No network calls in RELIC's code (fetch, XMLHttpRequest, WebSocket, EventSource, sendBeacon)
+[x] No files loaded from the internet (every script, style, font and image is local)
+[x] No console logging anywhere in the app (nothing sensitive can end up in browser logs)
+[x] No plaintext browser storage: no localStorage, sessionStorage or cookies
+[x] Browser database (IndexedDB) is used in exactly one place, which stores only the encrypted vault file
+[x] Browser spell-check and auto-translate are switched off for the app
+[x] No raw HTML insertion in the app (innerHTML, outerHTML, insertAdjacentHTML, document.write, eval)
+[x] Append-only in code too: no DELETE statements, and the only UPDATE fills in superseded_by
+[x] No evidentiary wording in app, pack or site text
+```
+
+Plus, checked in a real browser: 0 outside network requests, 0 errors, no plaintext in browser storage, page content cleared on lock.
+
+**Things the hardening pass found and fixed:**
+- **Cloud spell-check / auto-translate.** Chrome's "enhanced spell check" and Google Translate can send typed or displayed text to Google. The browser's network block can't stop these, so they're now switched off for the whole app, and a check keeps them off.
+- **Password managers.** Passphrase fields no longer invite the browser to save or "suggest" a passphrase, which in Chrome can sync it to a Google account. PRIVACY.md tells people to say no if asked anyway.
+- **Local server path trick.** Confirmed `npm start` refuses requests for files outside the project folder.
+
+**Self-review from the four attacker angles in the Playbook's Prompt E** (by the author, so this does NOT replace an independent audit):
+
+| Attacker | What they get | Mitigation in place |
+|---|---|---|
+| (a) Malware on the machine | Anything on screen or typed, while unlocked | None possible in software; documented. Lock and auto-lock limit the window. |
+| (b) Brief physical access to an unlocked laptop | The open case; Classified only if it was already unlocked | 15-minute auto-lock, Lock button, Classified needs a second passphrase entry, reveals logged. |
+| (c) Malicious teammate | n/a in Phase 1 (single user, nothing shared) | Per-case keys are already in place for Phase 2 compartmentalization. |
+| (d) A forgotten export path | Exports are the only plaintext outputs | Exactly two export functions exist; both withhold Classified, both are logged, both are tested for leaks and injection. |
+
+**Three fragile parts (of the whole project, as it stands):**
+1. **Nobody independent has reviewed the encryption yet.** Do Playbook Step 5 / Prompt E with a different AI before real casework.
+2. **The browser is the weakest link.** Extensions, sync features and clearing data are outside RELIC's control. A dedicated browser profile with no extensions is strongly recommended.
+3. **One copy until you back up.** Make downloading an encrypted backup a habit from day one.

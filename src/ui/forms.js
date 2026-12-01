@@ -271,7 +271,7 @@
     }
     if (V().isClassifiedUnlocked()) { try { doReveal(); } catch (e) { D.toast(e.message, 'error'); } return; }
     D.modal(function (close) {
-      var pass = h('input', { type: 'password', autocomplete: 'current-password', required: true, autofocus: true });
+      var pass = h('input', { type: 'password', autocomplete: 'off', required: true, autofocus: true });
       var err = h('p', { class: 'error', role: 'alert' });
       var btn = h('button', { class: 'btn primary', type: 'submit' }, 'Unlock Classified');
       return h('form', { onsubmit: guard(err, function () {
