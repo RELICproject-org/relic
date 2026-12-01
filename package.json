@@ -1,0 +1,16 @@
+{
+  "name": "relic",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RELIC: Records, Encrypted & Localized Intelligence Casefiles. A local-first, encrypted case file for NGO investigators.",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "node tests/smoke.js",
+    "start": "node tools/serve.js",
+    "schema": "node tools/dump-schema.js",
+    "audit:offline": "node tools/hardening.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
