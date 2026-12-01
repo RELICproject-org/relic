@@ -48,6 +48,20 @@ function onlyProjectLinks(rel, line) {
   return !REMOTE_LOAD.test(line.replace(/<a\s[^<>]*>/g, tag => (isProjectLink(tag) ? '' : tag)));
 }
 
+// True if the /* block of site/_headers (Cloudflare Pages) sends Cache-Control with no-transform. Comments don't count.
+function siteForbidsTransform(root) {
+  const file = path.join(root, 'site', '_headers');
+  if (!fs.existsSync(file)) return false;
+  let block = '', found = false;
+  fs.readFileSync(file, 'utf8').split(/\r?\n/).forEach(line => {
+    if (/^\s*(#|$)/.test(line)) return;
+    if (/^\S/.test(line)) { block = line.trim(); return; }
+    const m = /^\s+Cache-Control:\s*(.*)$/i.exec(line);
+    if (block === '/*' && m && m[1].toLowerCase().split(',').some(d => d.trim() === 'no-transform')) found = true;
+  });
+  return found;
+}
+
 function scan(root) {
   const app = walk(path.join(root, 'src'), []).concat(walk(path.join(root, 'packs'), []));
   const site = walk(path.join(root, 'site'), []).concat([path.join(root, 'START-HERE.html')].filter(f => fs.existsSync(f)));
@@ -60,6 +74,10 @@ function scan(root) {
     {
       rule: 'No files loaded from the internet (every script, style, font and image is local)',
       findings: grep(all, REMOTE_LOAD, root, { allow: onlyProjectLinks })
+    },
+    {
+      rule: 'The website tells Cloudflare not to alter its pages or inject scripts (Cache-Control: no-transform in site/_headers)',
+      findings: siteForbidsTransform(root) ? [] : ['site/_headers has no Cache-Control header with no-transform under /*']
     },
     {
       rule: 'No console logging anywhere in the app (nothing sensitive can end up in browser logs)',
