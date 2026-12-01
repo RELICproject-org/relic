@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RELIC — Redacted until it matters</title>
-  <meta name="description" content="RELIC (Records, Encrypted & Localized Intelligence Casefiles) is a local-first, encrypted, tamper-evident case file for investigators. Open code, closed data.">
+  <meta name="description" content="RELIC (Records, Encrypted &amp; Localized Intelligence Casefiles) is a local-first, encrypted way for NGO investigators to capture, connect, and refer intelligence. Privacy is the product; law enforcement does the validating.">
   <meta name="referrer" content="no-referrer">
   <link rel="icon" href="assets/relic-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/relic.css">
@@ -40,7 +40,7 @@
       </h1>
       <p class="hint mono" aria-hidden="true">// hover or tap to declassify</p>
 
-      <p class="lede">A local-first, encrypted, tamper-evident case file for investigators. With an optional blind relay for teams, and open code so any org can run its own.</p>
+      <p class="lede">A local-first, encrypted, organized way for NGO investigators to capture, connect, and refer intelligence. Privacy is the product; law enforcement does the validating.</p>
 
       <div class="ctas">
         <a class="btn primary" href="#" data-placeholder="github">View on GitHub →</a>
@@ -56,9 +56,10 @@
           <h2 id="what-h">Open code. Closed data.</h2>
         </div>
         <div class="prose">
-          <p>RELIC is a case file that lives on the investigator's own machine, where every record is encrypted the moment it's written and sealed so it can never be quietly rewritten.</p>
+          <p>RELIC is a case file that lives on the volunteer's own machine, where every record is encrypted the moment it's written. Tips stay organized, sourced and dated, so they're ready to refer while they're still fresh.</p>
           <p>Teams can sync through an optional <strong>blind relay</strong>: a server that only ever holds scrambled data and never holds a key. If the relay disappears, nothing of value is lost.</p>
           <p>The code is open so any organization can inspect it, run it, or fork it. The casework stays with the people doing it.</p>
+          <p><strong>RELIC is referral support, not evidence production.</strong> Volunteers organize and refer; law enforcement independently validates every tip.</p>
         </div>
       </div>
     </section>
@@ -90,7 +91,7 @@
       <div class="wrap">
         <div class="block-head">
           <span class="tag">[03 / Features]</span>
-          <h2 id="features-h">Six guarantees, built in.</h2>
+          <h2 id="features-h">Private first. Organized always.</h2>
         </div>
         <div class="grid three">
           <article class="card">
@@ -99,14 +100,14 @@
             <p>Every record is encrypted on your device before it's stored. A stolen laptop or seized server yields noise.</p>
           </article>
           <article class="card">
-            <span class="tag">[CORE: INTEGRITY]</span>
-            <h3>Tamper-evident records</h3>
-            <p>Each entry is chained to the one before it. Any alteration after capture is detectable.</p>
+            <span class="tag">[CORE: CASES]</span>
+            <h3>Organized case files</h3>
+            <p>One sourced fact per entry, linked to the people, places and numbers it mentions. Repeat phone numbers are flagged as you type.</p>
           </article>
           <article class="card">
-            <span class="tag">[CORE: HISTORY]</span>
-            <h3>Append-only case history</h3>
-            <p>Nothing is edited or deleted. Corrections are added as new records, so the full history stays intact.</p>
+            <span class="tag">[CORE: FRESHNESS]</span>
+            <h3>Freshness tracking</h3>
+            <p>Every entry shows its age at a glance. Leads going stale get a quiet flag, because a tip that sits for two weeks is a tip nobody can use.</p>
           </article>
           <article class="card">
             <span class="tag">[MODULE: CLASSIFIED]</span>
@@ -120,8 +121,8 @@
           </article>
           <article class="card">
             <span class="tag">[MODULE: COVER PAGE]</span>
-            <h3>Export to law enforcement</h3>
-            <p>A verified, sourced summary plus the sealed record behind it. The detective doesn't need RELIC to read it.</p>
+            <h3>One-page tip export</h3>
+            <p>What was seen, where, when, and who noticed, on one page a detective can scan in 30 seconds.</p>
           </article>
         </div>
       </div>
@@ -140,11 +141,11 @@
           <li><span class="tag">03</span>Every access logged.</li>
         </ul>
         <div class="prose">
-          <p>RELIC assumes laptops get stolen, servers get breached, and moles occasionally get in. Each case has its own key, so joining an org doesn't open every file. There's no bulk export and no public feed. Every view, unlock and export leaves a sealed record. Organizations comparing notes exchange only one-way fingerprints, never case files.</p>
+          <p>RELIC assumes laptops get stolen, servers get breached, and moles occasionally get in. Each case has its own key, so joining an org doesn't open every file. There's no bulk export and no public feed. Every view, unlock and export leaves a record. Organizations comparing notes exchange only one-way fingerprints, never case files.</p>
           <p>It doesn't pretend to fix everything. Compromised devices, coercion and human error are named plainly in the threat model, along with how the design limits the damage.</p>
         </div>
         <blockquote class="quote">
-          <p>“Open code, closed data. Nothing centralized to hack, nothing raw to steal, nothing silent to do. Every access leaves a sealed record.”</p>
+          <p>“Open code, closed data. Nothing centralized to hack, nothing raw to steal, nothing silent to do. Every access leaves a record. We organize and refer; law enforcement validates.”</p>
         </blockquote>
       </div>
     </section>
@@ -161,7 +162,7 @@
           <li><span class="name">RELIC Pocket Log</span><span class="desc">Quick field notes that sync into the case.</span></li>
           <li><span class="name">RELIC Open Source</span><span class="desc">OSINT lookups for names, usernames, emails and phone numbers.</span></li>
           <li><span class="name">Classified</span><span class="desc">The restricted-field tier: a second key for the most sensitive data.</span></li>
-          <li><span class="name">Cover Page</span><span class="desc">A clean, verified case summary for law-enforcement hand-off.</span></li>
+          <li><span class="name">Cover Page</span><span class="desc">A one-page tip summary a detective can scan in 30 seconds.</span></li>
           <li><span class="name">Off Record</span><span class="desc">Air-gapped mode. Fully offline, moved by USB.</span></li>
         </ul>
       </div>
@@ -175,9 +176,9 @@
           <h2 id="roadmap-h">Built in the open, one phase at a time.</h2>
         </div>
         <ol class="roadmap">
-          <li class="now"><span class="tag">Phase 1 · in progress</span><strong>Local case file</strong><p>Single-user, offline, encrypted. Cases, entities, observations and relationships, with JSON/CSV export.</p></li>
+          <li class="now"><span class="tag">Phase 1 · in progress</span><strong>Local case file</strong><p>Single-user, offline, encrypted. Cases, entities, observations and relationships, with freshness tracking and JSON plus one-page tip export.</p></li>
           <li><span class="tag">Phase 2</span><strong>Team sync</strong><p>Blind relay, per-case sharing, multiple devices, encrypted attachments.</p></li>
-          <li><span class="tag">Phase 3</span><strong>Integrity &amp; trust</strong><p>Hash-chained audit log, verification gates, Cover Page export, Classified tier, key recovery.</p></li>
+          <li><span class="tag">Phase 3</span><strong>Trust refinements</strong><p>Internal integrity checks, a quick pre-referral check, Cover Page polish, Classified tier, key recovery.</p></li>
           <li><span class="tag">Phase 4</span><strong>Federation</strong><p>Signed fingerprint bundles, cross-org matching, and a published protocol spec.</p></li>
         </ol>
       </div>
