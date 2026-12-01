@@ -7,7 +7,7 @@ Code: `src/core/crypto.js` (primitives), `src/core/vault.js` (how they're used),
 ## Key hierarchy
 
 ```
-passphrase ──Argon2id(salt_v, 64 MiB, ops 4)──▶ root key ──unwraps──▶ VAULT KEY (random 256-bit)
+passphrase ──Argon2id(salt_v, 64 MiB, ops 7)──▶ root key ──unwraps──▶ VAULT KEY (random 256-bit)
                                                                        │
              ┌─────────────────────────────────────────────────────────┼───────────────────────────┐
              ▼                                                         ▼                           ▼
@@ -20,7 +20,7 @@ Classified PUBLIC key (stored in the vault) ──crypto_box_seal──▶ Class
 
 | Choice | Why |
 |---|---|
-| **Argon2id**, 64 MiB, opslimit 4, 16-byte random salt | Memory-hard; libsodium's recommended KDF. ~0.25 s in Node on this build machine; measure on target laptops and raise opslimit if under ~0.4 s. Parameters are constants, not stored in the file (see "Vault file"). Passphrase is NFKC-normalized first. Minimum length 12 characters (UI); no strength meter yet. |
+| **Argon2id**, 64 MiB, opslimit 7, 16-byte random salt | Memory-hard; libsodium's recommended KDF. Tuned to ~0.5 s on the owner's MacBook Air (4 passes measured 278 ms); Firefox runs within ~20% of Node. Parameters are constants, not stored in the file (see "Vault file"). Passphrase is NFKC-normalized first. Minimum length 12 characters (UI); no strength meter yet. |
 | **Random vault key** wrapped by the root key | Changing the passphrase only re-wraps one key (passphrase change is stubbed for now). |
 | **XChaCha20-Poly1305** (IETF AEAD), random 24-byte nonce per message | Authenticated; 192-bit nonces make random-nonce collisions negligible, so no nonce state to manage. |
 | **Associated data on every ciphertext** | Labels such as `relic/v1/record|observations|<record_id>|<case_id>` bind a ciphertext to its purpose and row. Swapping ciphertexts between rows, cases or purposes fails authentication. |

@@ -4,7 +4,8 @@
 // Run:  node tools/browser-walkthrough.js            (opens src/index.html from disk)
 //       node tools/browser-walkthrough.js http://localhost:8080/src/index.html   (with `npm start` running)
 // Fails if any step fails, if the page makes ANY outside network request, or logs any error. Screenshots go to tests/.tmp/browser/.
-const { chromium } = require('playwright');
+const pw = require('playwright');
+const ENGINE = process.env.RELIC_BROWSER || 'chromium'; // chromium | firefox | webkit
 const path = require('path');
 const fs = require('fs');
 const SHOTS = path.join(__dirname, '..', 'tests', '.tmp', 'browser') + path.sep;
@@ -13,7 +14,7 @@ const URL = process.argv[2] || 'file://' + path.join(__dirname, '..', 'src', 'in
 const PASS = 'lantern otter maple ninety';
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await pw[ENGINE].launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
   const page = await ctx.newPage();
   const net = [], errors = [];

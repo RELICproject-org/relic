@@ -7,10 +7,10 @@
     APP_VERSION: '0.2.0',      // keep in step with package.json (the test checks)
     VAULT_FORMAT_VERSION: 1,
 
-    // Argon2id (libsodium crypto_pwhash, ALG_ARGON2ID13). 64 MiB of memory, 4 passes.
-    // Measured on the build machine (a fast server CPU): ~0.24 s in Node and in Chromium. Target is ~0.5 s on a
-    // mid-range laptop: `npm test` prints the time on YOUR machine; raise OPSLIMIT if it shows well under ~400 ms.
-    ARGON2_OPSLIMIT: 4,
+    // Argon2id (libsodium crypto_pwhash, ALG_ARGON2ID13). 64 MiB of memory, 7 passes.
+    // Tuned on the owner's MacBook Air: 4 passes took 278 ms in Node, so 7 passes ~ 0.5 s per unlock
+    // (Firefox measured within ~20% of Node). `npm test` prints the time on any machine.
+    ARGON2_OPSLIMIT: 7,
     ARGON2_MEMLIMIT: 64 * 1024 * 1024,
 
     SALT_BYTES: 16,      // crypto_pwhash_SALTBYTES

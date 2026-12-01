@@ -9,6 +9,8 @@
 - **Unplugged-USB safety.** If a save fails, nothing is lost: a red banner explains, and "Save now" retries. Success messages no longer say "saved" when the save failed. Locking with unsaved changes asks first.
 - **Releases.** Deterministic, reproducible release zips with a published SHA-256 fingerprint and an optional Ed25519 signature (`npm run release`, `tools/verify-release.js`).
 - **Getting started.** `START-HERE.html` in every download, and an illustrated guide (`site/getting-started.html`).
+- **Stronger passphrase protection:** Argon2id raised from 4 to 7 passes (~0.5 s per unlock on a MacBook Air). Vaults made with earlier test builds won't open; no real vaults existed yet.
+- **Tested in Firefox** as well as Chrome.
 - **Fix:** hidden form fields (e.g. "New case title") were showing when they shouldn't.
 
 ## 0.1.0

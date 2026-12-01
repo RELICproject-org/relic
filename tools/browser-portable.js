@@ -6,7 +6,8 @@
 // in a stand-in for that window (an in-memory "disk") BEFORE the page loads. Everything else is the real app.
 // The real picker still needs a one-time manual check in Chrome/Edge (see PLAINLANGUAGE.md, Task 9).
 'use strict';
-const { chromium } = require('playwright');
+const pw = require('playwright');
+const ENGINE = process.env.RELIC_BROWSER || 'chromium'; // chromium | firefox | webkit
 const path = require('path');
 const fs = require('fs');
 const SHOTS = path.join(__dirname, '..', 'tests', '.tmp', 'browser') + path.sep;
@@ -36,7 +37,7 @@ const FAKE_DISK = () => {
 const NO_FILE_API = () => { delete window.showSaveFilePicker; delete window.showOpenFilePicker; window.showSaveFilePicker = undefined; window.showOpenFilePicker = undefined; };
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await pw[ENGINE].launch();
   const net = [], errors = [];
   let failed = false;
   const watch = (page) => {
