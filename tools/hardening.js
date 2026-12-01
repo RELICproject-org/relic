@@ -1,0 +1,90 @@
+#!/usr/bin/env node
+// Hardening scan: greps RELIC's own code (not vendor/) for things Phase 1 must never do.
+// Run alone with `npm run audit:offline`; it also runs inside `npm test`.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+function walk(dir, out) {
+  if (!fs.existsSync(dir)) return out;
+  for (const name of fs.readdirSync(dir)) {
+    const p = path.join(dir, name);
+    const st = fs.statSync(p);
+    if (st.isDirectory()) walk(p, out);
+    else if (/\.(js|html|css|json|sql)$/.test(name)) out.push(p);
+  }
+  return out;
+}
+
+function grep(files, re, root, opts) {
+  opts = opts || {};
+  const hits = [];
+  for (const f of files) {
+    const rel = path.relative(root, f);
+    if (opts.skip && opts.skip(rel)) continue;
+    fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+      if (opts.ignoreComments && /^\s*(\/\/|\*|\/\*|--)/.test(line)) return;
+      if (re.test(line) && !(opts.allow && opts.allow(rel, line))) hits.push(rel + ':' + (i + 1) + '  ' + line.trim().slice(0, 120));
+    });
+  }
+  return hits;
+}
+
+function scan(root) {
+  const app = walk(path.join(root, 'src'), []).concat(walk(path.join(root, 'packs'), []));
+  const site = walk(path.join(root, 'site'), []);
+  const all = app.concat(site);
+  return [
+    {
+      rule: 'No network calls in RELIC\'s code (fetch, XMLHttpRequest, WebSocket, EventSource, sendBeacon)',
+      findings: grep(all, /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts/, root)
+    },
+    {
+      rule: 'No files loaded from the internet (every script, style, font and image is local)',
+      findings: grep(all, /(src|href)\s*=\s*["']\s*(https?:)?\/\/|@import\s+url\(\s*["']?https?:|url\(\s*["']?https?:/i, root)
+    },
+    {
+      rule: 'No console logging anywhere in the app (nothing sensitive can end up in browser logs)',
+      findings: grep(app, /\bconsole\.(log|info|debug|warn|error|trace|dir|table)\b/, root)
+    },
+    {
+      rule: 'No plaintext browser storage: no localStorage, sessionStorage or cookies',
+      findings: grep(app, /localStorage|sessionStorage|document\.cookie/, root)
+    },
+    {
+      rule: 'Browser database (IndexedDB) is used in exactly one place, which stores only the encrypted vault file',
+      findings: grep(app, /indexedDB/, root, { allow: (rel) => rel === path.join('src', 'ui', 'storage.js') })
+    },
+    {
+      rule: 'Append-only in code too: no DELETE statements, and the only UPDATE fills in superseded_by',
+      findings: grep(app, /\bDELETE\s+FROM\b|\bUPDATE\s+\w+\s+SET\b|\bDROP\s+(TABLE|TRIGGER)\b/i, root, {
+        ignoreComments: true,
+        skip: (rel) => rel.startsWith(path.join('src', 'db')),
+        allow: (rel, line) => /UPDATE ' \+ table \+ ' SET superseded_by = \?/.test(line)
+      })
+    },
+    {
+      rule: 'No evidentiary wording in app, pack or site text ("court", "evidence", "admissible", "custody", "certified", "verified")',
+      findings: grep(all, /\b(court|evidence|evidentiary|admissible|custody|certified|verified)\b/i, root, {
+        skip: (rel) => rel.startsWith(path.join('src', 'db')),
+        // Street-suffix abbreviation table ("Court" -> "CT") is address parsing, not UI copy.
+        allow: (rel, line) => rel === path.join('src', 'core', 'normalize.js') && /COURT: 'CT'/.test(line)
+      })
+    }
+  ];
+}
+
+if (require.main === module) {
+  const root = path.join(__dirname, '..');
+  let bad = 0;
+  process.stdout.write('RELIC hardening scan\n====================\n');
+  for (const r of scan(root)) {
+    process.stdout.write((r.findings.length ? '[ ] ' : '[x] ') + r.rule + '\n');
+    r.findings.forEach(f => process.stdout.write('      ' + f + '\n'));
+    bad += r.findings.length;
+  }
+  process.stdout.write(bad ? '\n' + bad + ' finding(s).\n' : '\nAll clear.\n');
+  process.exit(bad ? 1 : 0);
+}
+
+module.exports = { scan };

@@ -100,6 +100,22 @@
     return k;
   }
 
+  // ---- restricted (Classified) tier: public-key sealed boxes ------------------------
+  // The restricted tier uses an X25519 key pair. Anyone with the vault open can LOCK a value with the
+  // public key; only the private key (itself locked behind a separate Argon2id derivation) can OPEN it.
+  // So marking something Classified never requires unlocking, but reading it always does.
+  // crypto_box_seal has no associated data, so callers put a binding label INSIDE the plaintext
+  // and check it on open (see vault.js).
+  function newBoxKeyPair() {
+    var kp = need().crypto_box_keypair();
+    return { publicKey: kp.publicKey, privateKey: kp.privateKey };
+  }
+  function sealBox(publicKey, plaintext) { return need().crypto_box_seal(plaintext, publicKey); }
+  function openBox(publicKey, privateKey, sealed) {
+    try { return need().crypto_box_seal_open(sealed, publicKey, privateKey); }
+    catch (e) { throw RelicAuthError(); }
+  }
+
   // ---- hashing ------------------------------------------------------------------
   function sha256Hex(input) {
     return toHex(need().crypto_hash_sha256(typeof input === 'string' ? utf8(input) : input));
@@ -157,6 +173,7 @@
     randomBytes: randomBytes, newKey: newKey, newSalt: newSalt, uuid: uuid,
     deriveRootKey: deriveRootKey,
     seal: seal, open: open, sealJSON: sealJSON, openJSON: openJSON, wrapKey: wrapKey, unwrapKey: unwrapKey,
+    newBoxKeyPair: newBoxKeyPair, sealBox: sealBox, openBox: openBox,
     sha256Hex: sha256Hex, canonicalJSON: canonicalJSON, chainHash: chainHash, derivativeHash: derivativeHash,
     packVaultFile: packVaultFile, unpackVaultFile: unpackVaultFile, WRAPPED_KEY_LEN: WRAPPED_KEY_LEN,
     memzero: memzero

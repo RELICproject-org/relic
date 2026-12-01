@@ -92,6 +92,16 @@ module.exports = async function cryptoTests(rc) {
     assert(seen.size === 1000);
   });
 
+  await check('Classified tier: anyone can lock a value with the public key, but only the private key opens it', () => {
+    const kp = rc.newBoxKeyPair();
+    const sealed = rc.sealBox(kp.publicKey, rc.utf8('Name of suspected minor'));
+    assert(rc.fromUtf8(rc.openBox(kp.publicKey, kp.privateKey, sealed)) === 'Name of suspected minor');
+    const other = rc.newBoxKeyPair();
+    assertThrows(() => rc.openBox(other.publicKey, other.privateKey, sealed), /Decryption failed/);
+    const bad = sealed.slice(); bad[bad.length - 1] ^= 1;
+    assertThrows(() => rc.openBox(kp.publicKey, kp.privateKey, bad), /Decryption failed/);
+  });
+
   await check('Wiping a key from memory overwrites it with zeros', () => {
     const k = rc.newKey(); rc.memzero(k);
     assert(k.every(b => b === 0));

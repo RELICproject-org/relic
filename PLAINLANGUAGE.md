@@ -54,3 +54,35 @@ There's also a tiny optional local server (`npm start`) that hands the app's fil
 1. **Forgetting `npm run schema`.** If someone edits the `.sql` file and doesn't regenerate, the app keeps using the old layout. The test catches this, but only if someone runs it.
 2. **Future migrations must also be append-only.** A later migration *could* drop the tripwires. Any new migration should be reviewed for that specifically.
 3. **The tripwires only guard the database.** They stop the app (and any bug in it) from editing or deleting records. They can't stop someone who has your passphrase from building a whole new vault file by hand. The hash chain catches partial tampering and corruption. A complete, careful rewrite by someone with your passphrase is only detectable by comparing against a fingerprint saved elsewhere earlier: every tip export prints the case's "history fingerprint" for exactly that reason.
+
+---
+
+## Task 3 — The encryption core (needs your special attention)
+
+> Your build prompt says to stop here so you can read this before anything else is built. You asked me to build the whole project in one go, so I continued. **Please still read this section, and have a different AI audit it (Playbook Prompt E) before you put real cases in.** A reviewer-level version is in `docs/CRYPTO.md`.
+
+**What was built.** `src/core/crypto.js` is a small file that wraps a well-known encryption library (libsodium) so the rest of RELIC can lock and unlock things. It doesn't invent any encryption. `src/core/vault.js` uses it to store your cases.
+
+**How your data is protected, as a set of boxes inside boxes:**
+
+1. **Your passphrase never gets stored anywhere.** When you type it, RELIC runs it through Argon2id, a deliberately slow, memory-hungry scrambler. It takes about a quarter to half a second and 64 MB of memory each time. That's unnoticeable for you, but it makes guessing millions of passphrases impractically expensive for a thief. The result is your **root key**.
+2. **The root key unlocks one random master key (the vault key).** The vault key, not your passphrase, does the real work. If you change your passphrase later, only this one small lock needs redoing.
+3. **Each case has its own key**, locked by the vault key. Every card in a case is encrypted with that case's key. In Phase 2 this lets you hand a teammate one case without exposing the rest.
+4. **The whole database is encrypted again** with the vault key before it's saved. The saved file has no label, no header, nothing recognizable. The test checks that none of the case's words appear in it and that its bytes look statistically random.
+5. **Every lock is also a tamper seal.** The encryption (XChaCha20-Poly1305) refuses to open if even one bit has changed, and says so. Each encrypted piece is also labeled with where it belongs, so moving a card from one case to another makes it refuse to open.
+
+**Classified.** This is a separate lock with a key pair: a public half that can *lock* and a private half that can *unlock*. You can tick "Classified" when entering a minor's name without unlocking anything. To *see* it, you must re-type your passphrase on purpose. Failed attempts, unlocks and each reveal are written to the activity log. Classified values are never included in exports.
+
+**The history chain.** Every record in a case carries a fingerprint of itself plus the record before it, like a chain where each link is stamped with the previous link's serial number. If any earlier record changes, every later fingerprint stops matching. The test proves three tamper cases are caught:
+- one flipped byte in the file;
+- one flipped byte in a single record;
+- an insider who decrypts a record, rewrites it, and re-encrypts it properly.
+
+**Locking.** Locking (by button, or automatically after 15 minutes idle) overwrites the keys in memory with zeros and closes the database.
+
+**Three fragile parts.**
+1. **Your passphrase is everything.** No reset, no backdoor, no recovery yet (Shamir key-sharing is planned for Phase 3). Lose it and the data is gone. Choose several unrelated words and write them down somewhere physically safe.
+2. **"Wiping keys from memory" is best effort.** Web browsers can quietly keep copies we can't reach. Protection against someone imaging the memory of a running, unlocked laptop is not possible in a browser. Lock when you step away.
+3. **The scrambler settings are fixed in the code.** Changing the Argon2id strength or the file layout later would make existing vaults unopenable unless a careful upgrade path is written. That's why they're in `constants.js` with a warning.
+
+**Measured on this build machine:** passphrase strengthening ~0.24 s in Node and ~0.5 s in the browser. Unlocking does it once. Creating a vault does it twice (once for the vault, once for the Classified lock).
