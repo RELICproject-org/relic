@@ -20,8 +20,7 @@
       <ul>
         <li><a href="#what">What</a></li>
         <li><a href="#features">Features</a></li>
-        <li><a href="#trust">Trust</a></li>
-        <li><a href="#modules">Modules</a></li>
+        <li><a href="#how">How it works</a></li>
         <li><a href="#roadmap">Roadmap</a></li>
         <li><a href="#" data-placeholder="github">GitHub</a></li>
       </ul>
@@ -56,10 +55,10 @@
           <h2 id="what-h">Open code. Closed data.</h2>
         </div>
         <div class="prose">
-          <p>RELIC is a case file that lives on the volunteer's own machine, where every record is encrypted the moment it's written. Tips stay organized, sourced and dated, so they're ready to refer while they're still fresh.</p>
-          <p>Teams can sync through an optional <strong>blind relay</strong>: a server that only ever holds scrambled data and never holds a key. If the relay disappears, nothing of value is lost.</p>
-          <p>The code is open so any organization can inspect it, run it, or fork it. The casework stays with the people doing it.</p>
-          <p><strong>RELIC is referral support, not evidence production.</strong> Volunteers organize and refer; law enforcement independently validates every tip.</p>
+          <p>RELIC is a case file that lives on the volunteer's own laptop, where every record is encrypted the moment it's written and tips stay organized, sourced and dated.</p>
+          <p>When teams need to share, RELIC is designed around a <strong>blind relay</strong>: a server that only ever passes along scrambled data and never holds a key.</p>
+          <p>The code is open so any organization can inspect it, run it, or fork it, while the casework stays with the people doing it.</p>
+          <p><strong>Built for NGO volunteers who refer intelligence to law enforcement. LE does the validating; we protect the data.</strong></p>
         </div>
       </div>
     </section>
@@ -75,12 +74,12 @@
           <ul>
             <li>Counter-trafficking NGOs, large and small</li>
             <li>Volunteer investigators working a few hours a week</li>
-            <li>Referral organizations handing cases to law enforcement</li>
+            <li>Referral organizations passing tips to law enforcement</li>
             <li>Anyone who has felt uneasy keeping victim data in a shared spreadsheet</li>
           </ul>
           <div class="callout">
             <p class="tag" style="margin:0 0 .6rem">[PACK: COUNTER-TRAFFICKING]</p>
-            <p style="margin:0">The core engine doesn't know anything about any particular kind of investigation. Domain knowledge (entity types, checklists, export templates) ships as swappable <em>packs</em>. Counter-trafficking is the first one. Missing persons, fraud and journalism packs can follow without touching core code.</p>
+            <p style="margin:0">The core engine doesn't know anything about any particular kind of investigation. Domain vocabulary (entity types, categories, the pre-referral quick check) lives in a swappable config <em>pack</em>. Counter-trafficking is the first one, and others can be contributed without touching core code.</p>
           </div>
         </div>
       </div>
@@ -95,76 +94,58 @@
         </div>
         <div class="grid three">
           <article class="card">
-            <span class="tag">[CORE: CRYPTO]</span>
+            <span class="tag">[ENCRYPTED AT REST]</span>
             <h3>Encrypted at rest</h3>
-            <p>Every record is encrypted on your device before it's stored. A stolen laptop or seized server yields noise.</p>
+            <p>Every record is encrypted on your device before it's saved. Without your passphrase, a stolen laptop holds nothing but noise.</p>
           </article>
           <article class="card">
-            <span class="tag">[CORE: CASES]</span>
+            <span class="tag">[CASE FILES]</span>
             <h3>Organized case files</h3>
-            <p>One sourced fact per entry, linked to the people, places and numbers it mentions. Repeat phone numbers are flagged as you type.</p>
+            <p>One sourced fact per entry, linked to the people, places and numbers it mentions. Quick Capture logs a new fact in under a minute, and repeat phone numbers are flagged before you save.</p>
           </article>
           <article class="card">
-            <span class="tag">[CORE: FRESHNESS]</span>
+            <span class="tag">[FRESHNESS]</span>
             <h3>Freshness tracking</h3>
-            <p>Every entry shows its age at a glance. Leads going stale get a quiet flag, because a tip that sits for two weeks is a tip nobody can use.</p>
+            <p>Every entry shows its age at a glance. Cases going stale get a quiet amber flag, because leads have a shelf life.</p>
           </article>
           <article class="card">
-            <span class="tag">[MODULE: CLASSIFIED]</span>
+            <span class="tag">[CLASSIFIED]</span>
             <h3>Classified field tier</h3>
-            <p>The most sensitive details sit behind a second key. Unlocking them is deliberate, and every unlock is logged.</p>
+            <p>The most sensitive details sit behind a second key. Unlocking them is a deliberate step, and every unlock is logged.</p>
           </article>
           <article class="card">
-            <span class="tag">[MODULE: OFF RECORD]</span>
+            <span class="tag">[OFF RECORD]</span>
             <h3>Offline by default</h3>
-            <p>No accounts, no cloud, no telemetry. Sync is optional, and air-gapped use is fully supported.</p>
+            <p>No accounts, no cloud, no telemetry. RELIC makes no network requests at all, so it runs happily on an air-gapped machine.</p>
           </article>
           <article class="card">
-            <span class="tag">[MODULE: COVER PAGE]</span>
+            <span class="tag">[COVER PAGE]</span>
             <h3>One-page tip export</h3>
-            <p>What was seen, where, when, and who noticed, on one page a detective can scan in 30 seconds.</p>
+            <p>What was seen, where, when, and who noticed, on one page a detective can scan in 30 seconds, plus a data copy of the case.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- HOW IT TRUSTS -->
-    <section class="block" id="trust" aria-labelledby="trust-h">
+    <!-- HOW IT WORKS -->
+    <section class="block" id="how" aria-labelledby="how-h">
       <div class="wrap">
         <div class="block-head">
-          <span class="tag">[04 / How it trusts]</span>
-          <h2 id="trust-h">Assume the worst. Design for it.</h2>
+          <span class="tag">[04 / How it works]</span>
+          <h2 id="how-h">Your data stays yours.</h2>
         </div>
         <ul class="trust-lines">
           <li><span class="tag">01</span>Nothing centralized to hack.</li>
           <li><span class="tag">02</span>Nothing raw to steal.</li>
-          <li><span class="tag">03</span>Every access logged.</li>
+          <li><span class="tag">03</span>Nothing sent anywhere by default.</li>
         </ul>
         <div class="prose">
-          <p>RELIC assumes laptops get stolen, servers get breached, and moles occasionally get in. Each case has its own key, so joining an org doesn't open every file. There's no bulk export and no public feed. Every view, unlock and export leaves a record. Organizations comparing notes exchange only one-way fingerprints, never case files.</p>
-          <p>It doesn't pretend to fix everything. Compromised devices, coercion and human error are named plainly in the threat model, along with how the design limits the damage.</p>
+          <p>Your passphrase unlocks a key that never leaves your machine. Every record is encrypted with it before it touches the disk, so the file on your laptop is unreadable without you. There's no company server, no account to breach, and no public feed. Records are only ever added, never quietly edited, so your own case history stays honest.</p>
+          <p>It doesn't pretend to fix everything. Weak passphrases, malware on your own computer and human error are named plainly in the privacy docs, along with how to reduce them.</p>
         </div>
         <blockquote class="quote">
-          <p>“Open code, closed data. Nothing centralized to hack, nothing raw to steal, nothing silent to do. Every access leaves a record. We organize and refer; law enforcement validates.”</p>
+          <p>“Open code, closed data. We organize and refer; law enforcement validates.”</p>
         </blockquote>
-      </div>
-    </section>
-
-    <!-- MODULES -->
-    <section class="block" id="modules" aria-labelledby="modules-h">
-      <div class="wrap">
-        <div class="block-head">
-          <span class="tag">[05 / Modules]</span>
-          <h2 id="modules-h">One engine, a family of tools.</h2>
-        </div>
-        <ul class="modules">
-          <li><span class="name">RELIC</span><span class="desc">The core engine and case manager.</span></li>
-          <li><span class="name">RELIC Pocket Log</span><span class="desc">Quick field notes that sync into the case.</span></li>
-          <li><span class="name">RELIC Open Source</span><span class="desc">OSINT lookups for names, usernames, emails and phone numbers.</span></li>
-          <li><span class="name">Classified</span><span class="desc">The restricted-field tier: a second key for the most sensitive data.</span></li>
-          <li><span class="name">Cover Page</span><span class="desc">A one-page tip summary a detective can scan in 30 seconds.</span></li>
-          <li><span class="name">Off Record</span><span class="desc">Air-gapped mode. Fully offline, moved by USB.</span></li>
-        </ul>
       </div>
     </section>
 
@@ -172,13 +153,13 @@
     <section class="block" id="roadmap" aria-labelledby="roadmap-h">
       <div class="wrap">
         <div class="block-head">
-          <span class="tag">[06 / Roadmap]</span>
+          <span class="tag">[05 / Roadmap]</span>
           <h2 id="roadmap-h">Built in the open, one phase at a time.</h2>
         </div>
         <ol class="roadmap">
-          <li class="now"><span class="tag">Phase 1 · in progress</span><strong>Local case file</strong><p>Single-user, offline, encrypted. Cases, entities, observations and relationships, with freshness tracking and JSON plus one-page tip export.</p></li>
+          <li class="now"><span class="tag">Phase 1 · in progress</span><strong>Local case file</strong><p>Single-user, offline, encrypted: cases, entities, observations and relationships, with Quick Capture, freshness tracking and one-page tip export.</p></li>
           <li><span class="tag">Phase 2</span><strong>Team sync</strong><p>Blind relay, per-case sharing, multiple devices, encrypted attachments.</p></li>
-          <li><span class="tag">Phase 3</span><strong>Trust refinements</strong><p>Internal integrity checks, a quick pre-referral check, Cover Page polish, Classified tier, key recovery.</p></li>
+          <li><span class="tag">Phase 3</span><strong>Trust refinements</strong><p>Integrity-check tools, Cover Page polish, key revocation and passphrase recovery.</p></li>
           <li><span class="tag">Phase 4</span><strong>Federation</strong><p>Signed fingerprint bundles, cross-org matching, and a published protocol spec.</p></li>
         </ol>
       </div>
@@ -197,7 +178,7 @@
         <ul>
           <li><a href="#" data-placeholder="github">GitHub</a></li>
           <li><a href="#" data-placeholder="charter">Charter</a></li>
-          <li><a href="#" data-placeholder="threatmodel">Threat model</a></li>
+          <li><a href="#" data-placeholder="privacy">Privacy</a></li>
         </ul>
       </div>
       <div>

@@ -69,7 +69,7 @@ a:hover { text-decoration-thickness: 2px; }
   list-style: none; margin: 0; padding: 0;
   display: flex; gap: .4rem 1.1rem; flex-wrap: wrap;
 }
-@media (max-width: 639px) { .nav ul li:nth-child(-n+5):not(:nth-child(2)):not(:nth-child(3)) { display: none; } }
+@media (max-width: 639px) { .nav ul li:nth-child(1), .nav ul li:nth-child(4) { display: none; } }
 .nav ul a {
   font-family: var(--mono); font-size: .8rem; color: var(--muted);
   text-decoration: none; letter-spacing: .04em;
@@ -171,17 +171,6 @@ h2 {
   border-left: 4px solid var(--bar); padding: .25rem 0 .25rem 1.25rem;
   margin: 0; font-style: normal; color: var(--muted); max-width: 42rem;
 }
-
-/* Modules */
-.modules { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.modules li {
-  display: grid; gap: .35rem 1.5rem; padding: 1.1rem 0;
-  border-bottom: 1px solid var(--line);
-}
-@media (min-width: 720px) { .modules li { grid-template-columns: 16rem 1fr; } }
-.modules .name { font-family: var(--mono); font-weight: 700; font-size: .95rem; }
-.modules .name::before { content: "▮ "; color: var(--accent); }
-.modules .desc { color: var(--muted); }
 
 /* Roadmap */
 .roadmap { list-style: none; margin: 0; padding: 0; counter-reset: ph; }
