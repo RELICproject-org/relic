@@ -405,6 +405,7 @@ function testClock(start) { let t = start; const f = () => t; f.advance = (ms) =
   for (const item of report) {
     await check(item.rule, () => { assert(item.findings.length === 0, item.findings.slice(0, 5).join('\n        ')); });
   }
+  await require('./hardening.test.js')(TMP);
 
   const ok = summary();
   process.exit(ok ? 0 : 1);
