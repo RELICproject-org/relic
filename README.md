@@ -58,7 +58,7 @@ relic/
 │   ├── app.js           screens and navigation
 │   ├── ui/              small UI helpers (dialogs, quick capture, export)
 │   ├── core/            the engine: crypto, normalization, storage, freshness, export (no UI code)
-│   └── db/              database schema (schema.sql is generated for reading; migrations.js is the source)
+│   └── db/              database schema: edit migrations/*.sql, then `npm run schema` regenerates the rest
 ├── packs/
 │   └── counter-trafficking/pack.js   domain vocabulary and settings, as plain JSON
 ├── vendor/              libsodium.js and sql.js, stored locally (see vendor/README.md)
