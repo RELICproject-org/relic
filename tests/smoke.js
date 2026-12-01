@@ -369,6 +369,17 @@ function testClock(start) { let t = start; const f = () => t; f.advance = (ms) =
       .forEach(f => assert(names.includes(base + f), 'missing ' + f));
     assert(!names.some(n => /\/(tests|tools|\.github)\/|\.relic$|\/\.|package\.json$/.test(n)), 'developer or private file in zip');
   });
+  await check('If RELEASE-KEY.pub is present, it matches the fingerprint published in the README and on the website', () => {
+    const pubFile = path.join(ROOT, 'RELEASE-KEY.pub');
+    const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+    const site = fs.readFileSync(path.join(ROOT, 'site', 'index.html'), 'utf8');
+    const m = readme.match(/## Release signing key[\s\S]*?```\n([0-9A-F ]{79})\n```/);
+    assert(m, 'README has no published fingerprint');
+    assert(site.includes(m[1]), 'website fingerprint differs from README');
+    if (!fs.existsSync(pubFile)) { process.stdout.write('        (RELEASE-KEY.pub not in this copy yet; fingerprint text checked only)\n'); return; }
+    const fp = require('../tools/release-keygen.js').fingerprint(fs.readFileSync(pubFile));
+    assert(fp === m[1], 'RELEASE-KEY.pub fingerprint ' + fp + ' does not match the published one');
+  });
   await check('A signed release verifies, and a tampered zip or a signature from the wrong key is rejected', () => {
     fs.mkdirSync(keyDir, { recursive: true });
     const crypto = require('crypto');

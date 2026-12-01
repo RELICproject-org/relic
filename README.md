@@ -57,6 +57,16 @@ That builds a reproducible, fingerprinted (and, with your key, signed) release z
 
 Optional real-browser tests (need Playwright): `node tools/browser-walkthrough.js` and `node tools/browser-portable.js`.
 
+## Release signing key
+
+Every official release is signed with the RELIC release key. Its public key is [`RELEASE-KEY.pub`](RELEASE-KEY.pub), and its fingerprint is:
+
+```
+16F7 B8C3 C4A1 5C58 B7A2 9D0C E30C 3661 EAD6 6EBE E5BB C7FA EA7B 801F 8B38 9559
+```
+
+The same fingerprint is published on relicproject.org. If they ever differ, don't trust either; ask the maintainers through a channel you already trust. How to check a download: [`docs/VERIFYING.md`](docs/VERIFYING.md).
+
 ## Project layout
 
 ```

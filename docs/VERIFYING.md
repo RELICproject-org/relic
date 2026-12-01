@@ -34,7 +34,12 @@ node tools/verify-release.js ~/Downloads/relic-0.2.0.zip
 
 Put `SHA256SUMS.txt` and `SHA256SUMS.txt.sig` in the same folder as the zip first. Expected output ends with **"Looks genuine."** and "Signature is valid".
 
-The release key's fingerprint is published in the README and on relicproject.org. Check that the `RELEASE-KEY.pub` you're using has that fingerprint: `node -e "console.log(require('./tools/release-keygen').fingerprint(require('fs').readFileSync('RELEASE-KEY.pub')))"`.
+The release key's fingerprint, also published in the README and on relicproject.org, is:
+
+```
+16F7 B8C3 C4A1 5C58 B7A2 9D0C E30C 3661 EAD6 6EBE E5BB C7FA EA7B 801F 8B38 9559
+```
+ Check that the `RELEASE-KEY.pub` you're using has that fingerprint: `node -e "console.log(require('./tools/release-keygen').fingerprint(require('fs').readFileSync('RELEASE-KEY.pub')))"`.
 
 ## 3. Rebuild it yourself (strongest check)
 
