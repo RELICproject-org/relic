@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 (not released yet)
+
+- **Website:** the GitHub, download, charter and privacy links now work, and the 0.2.0 release fingerprint is published on the page.
+- **Hardening scan:** the website's HTML pages may contain plain links to RELIC's own GitHub repository (with `rel="noopener"`). Any other outside address is still rejected, and the app itself allows none.
+
 ## 0.2.0
 
 - **Portable vaults.** Choose where your vault lives when you create it:

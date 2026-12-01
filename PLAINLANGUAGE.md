@@ -160,7 +160,7 @@ I re-checked every claim on the page against what's actually built:
 - **Roadmap only:** future items (team sync, federation) appear only in the roadmap.
 
 **Three fragile parts.**
-1. **Placeholder links.** "View on GitHub", "Read the charter" and "Privacy" go nowhere until the GitHub repo exists. They're marked `data-placeholder` in `site/index.html`.
+1. **GitHub links.** "View on GitHub", "Read the charter" and "Privacy" point to files in the GitHub repo. If the repo or those files are renamed or moved, update the links in `site/`.
 2. **Copy drift.** If a feature changes, the page won't update itself. Re-read it before each release.
 3. **The `_headers` file is Cloudflare-specific.** Another host would need its own security header setup.
 
@@ -266,7 +266,7 @@ The unlock screen offers "Open a vault file", "Open a file without leaving a tra
 Checked: no outside requests, all images load, and no sideways scrolling on a phone (one code box was widening the page; fixed).
 
 **Three fragile parts.**
-1. **Placeholders remain** for the Download button, GitHub links and the fingerprint box (`data-placeholder` in `site/index.html`). They can only be filled once the GitHub repo and first release exist.
+1. **The fingerprint box is updated by hand.** The Download button always points to the latest release, but the fingerprint and release link in `site/index.html` must be changed with each one.
 2. **Screenshots go stale** when screens change. Re-run `tools/guide-screenshots.js` before each release.
 3. **The guide promises behaviour.** If a feature changes, update the guide in the same change.
 

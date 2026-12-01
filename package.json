@@ -1,6 +1,6 @@
 {
   "name": "relic",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "RELIC: Referred, Encrypted & Localized Intelligence Casefiles. A local-first, encrypted case file for NGO investigators.",
   "license": "AGPL-3.0-only",

@@ -21,8 +21,11 @@ npm run release:keygen
 5. On GitHub: **Releases → Draft a new release** → choose the tag → attach the three files from `dist/` → paste the fingerprint and the changelog section into the notes → publish.
 6. Check the CI run for that tag printed the **same** fingerprint (proof the zip matches the public source).
 7. Update relicproject.org:
-   - the "Download the latest release" button → `https://github.com/<org>/relic/releases/latest`;
-   - the fingerprint box (`data-placeholder="sha256"` in `site/index.html`).
+   - the release fingerprint box in `site/index.html` (the zip name and SHA-256), and the link below it to that release;
+   - the zip file names in `site/getting-started.html` and `docs/VERIFYING.md`.
+
+   The "Download the latest release" button always points to the latest release, so it needs no change.
+   `site/` and `docs/` are inside the release zip, so commit these updates after tagging and raise the version on `main` straight away. Otherwise `main` would build a different zip with the released version's name.
 
    Then redeploy `site/` to Cloudflare Pages.
 
