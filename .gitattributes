@@ -1,0 +1,5 @@
+# Same line endings on every computer, so release zips are byte-identical everywhere.
+* text=auto eol=lf
+*.png binary
+*.wasm binary
+*.relic binary

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="google" content="notranslate">
+  <title>RELIC: start here</title>
+  <style>
+    :root { --accent: #1f3a8a; --bg: #fafafa; --fg: #111; --muted: #555; --line: #e2e2e2; --card: #fff; }
+    @media (prefers-color-scheme: dark) { :root { --accent: #8ea8ff; --bg: #0e0e0f; --fg: #ececec; --muted: #a6a6a6; --line: #2b2b2e; --card: #161618; } .mark { filter: invert(1); } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.55 -apple-system, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    main { max-width: 40rem; margin: 0 auto; padding: 3rem 1rem 4rem; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .mark { width: 48px; height: 48px; }
+    h1 { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .18em; font-size: 2.4rem; margin: .8rem 0 0; }
+    .exp { font-size: .78rem; color: var(--muted); margin: .3rem 0 2rem; }
+    .btn { display: inline-block; padding: .9rem 1.5rem; background: var(--fg); color: var(--bg); text-decoration: none; font-weight: 600; border-radius: 3px; margin: .3rem .5rem .3rem 0; }
+    .btn:hover, .btn:focus-visible { background: var(--accent); color: #fff; }
+    .btn.ghost { background: transparent; color: var(--fg); border: 2px solid var(--fg); }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 1.2rem 1.4rem; margin-top: 2rem; }
+    h2 { font-size: 1.05rem; margin: 0 0 .6rem; }
+    li { margin-bottom: .45rem; }
+    .muted { color: var(--muted); font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="mark" src="src/assets/relic-mark.svg" alt="RELIC logo">
+    <h1>RELIC</h1>
+    <p class="exp mono">Referred, Encrypted &amp; Localized Intelligence Casefiles</p>
+    <p>A private, encrypted case file for NGO volunteers. It runs entirely on this computer and never connects to the internet.</p>
+    <p>
+      <a class="btn" href="src/index.html">Open RELIC</a>
+      <a class="btn ghost" href="site/getting-started.html">Read the getting-started guide</a>
+    </p>
+
+    <section class="card">
+      <h2>Five things to know first</h2>
+      <ol>
+        <li><strong>Use Chrome, Edge, Firefox or Brave.</strong> Chrome, Edge and Brave can also keep your vault in a file on a USB stick.</li>
+        <li><strong>Your passphrase cannot be reset.</strong> Four or five unrelated words. Write it down and keep it somewhere physically safe.</li>
+        <li><strong>Keep a second copy.</strong> In RELIC, go to Settings → Download encrypted backup. Backups are unreadable without your passphrase.</li>
+        <li><strong>Mark sensitive names and victim locations "Classified".</strong> They stay hidden until you re-enter your passphrase.</li>
+        <li><strong>Exported tips are not encrypted.</strong> Send them only through a channel you trust, then delete your copies.</li>
+      </ol>
+    </section>
+
+    <p class="muted">You can move this whole folder anywhere, including a USB stick. RELIC is free, open-source software (AGPL-3.0). Law enforcement validates all information independently.</p>
+  </main>
+</body>
+</html>

@@ -22,6 +22,7 @@
         <li><a href="#features">Features</a></li>
         <li><a href="#how">How it works</a></li>
         <li><a href="#roadmap">Roadmap</a></li>
+        <li><a href="getting-started.html">Get started</a></li>
         <li><a href="#" data-placeholder="github">GitHub</a></li>
       </ul>
     </nav>
@@ -42,7 +43,8 @@
       <p class="lede">A local-first, encrypted, organized way for NGO investigators to capture, connect, and refer intelligence. Privacy is the product; law enforcement does the validating.</p>
 
       <div class="ctas">
-        <a class="btn primary" href="#" data-placeholder="github">View on GitHub →</a>
+        <a class="btn primary" href="#get">Download RELIC</a>
+        <a class="btn" href="#" data-placeholder="github">View on GitHub →</a>
         <a class="btn" href="#" data-placeholder="charter">Read the charter</a>
       </div>
     </section>
@@ -116,7 +118,7 @@
           <article class="card">
             <span class="tag">[OFF RECORD]</span>
             <h3>Offline by default</h3>
-            <p>No accounts, no cloud, no telemetry. RELIC makes no network requests at all, so it runs happily on an air-gapped machine.</p>
+            <p>No accounts, no cloud, no telemetry, no network requests at all. Run it from your desktop or a USB stick, with your vault saved right beside it, or on an air-gapped machine.</p>
           </article>
           <article class="card">
             <span class="tag">[COVER PAGE]</span>
@@ -149,15 +151,44 @@
       </div>
     </section>
 
+    <!-- GET RELIC -->
+    <section class="block" id="get" aria-labelledby="get-h">
+      <div class="wrap">
+        <div class="block-head">
+          <span class="tag">[05 / Get RELIC]</span>
+          <h2 id="get-h">Download it. Run it. Nothing to sign up for.</h2>
+        </div>
+        <div class="get-grid">
+          <div>
+            <ol class="steps-list">
+              <li><strong>Download</strong> the latest release (a single zip file).</li>
+              <li><strong>Check the fingerprint</strong> matches the one published here and on GitHub, so you know your copy hasn't been tampered with.</li>
+              <li><strong>Unzip</strong> it onto your desktop or a USB stick, and open <code>START-HERE.html</code>.</li>
+              <li><strong>Create your vault</strong>, kept in your browser or in a file on your USB stick.</li>
+            </ol>
+            <div class="ctas" style="margin-top:1.5rem">
+              <a class="btn primary" href="#" data-placeholder="download">Download the latest release</a>
+              <a class="btn" href="getting-started.html">Read the getting-started guide</a>
+            </div>
+          </div>
+          <div class="callout">
+            <p class="tag" style="margin:0 0 .6rem">[Release fingerprint · SHA-256]</p>
+            <p class="fingerprint" data-placeholder="sha256">Published here with each release.</p>
+            <p class="small" style="margin:.8rem 0 0;font-size:.88rem">Works in Chrome, Edge, Brave and Firefox, on Mac, Windows and Linux. Free and open source. Every release can be rebuilt from the source to produce the identical file.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ROADMAP -->
     <section class="block" id="roadmap" aria-labelledby="roadmap-h">
       <div class="wrap">
         <div class="block-head">
-          <span class="tag">[05 / Roadmap]</span>
+          <span class="tag">[06 / Roadmap]</span>
           <h2 id="roadmap-h">Built in the open, one phase at a time.</h2>
         </div>
         <ol class="roadmap">
-          <li class="now"><span class="tag">Phase 1 · in progress</span><strong>Local case file</strong><p>Single-user, offline, encrypted: cases, entities, observations and relationships, with Quick Capture, freshness tracking and one-page tip export.</p></li>
+          <li class="now"><span class="tag">Phase 1 · in progress</span><strong>Local case file</strong><p>Single-user, offline, encrypted: cases, entities, observations and relationships, with Quick Capture, freshness tracking, portable vault files and one-page tip export.</p></li>
           <li><span class="tag">Phase 2</span><strong>Team sync</strong><p>Blind relay, per-case sharing, multiple devices, encrypted attachments.</p></li>
           <li><span class="tag">Phase 3</span><strong>Trust refinements</strong><p>Integrity-check tools, Cover Page polish, key revocation and passphrase recovery.</p></li>
           <li><span class="tag">Phase 4</span><strong>Federation</strong><p>Peer pairing between organizations that already trust each other, signed fingerprint bundles with one-way matching, and a published protocol spec.</p></li>

@@ -40,7 +40,12 @@ No header, magic bytes or version field: the file is indistinguishable from rand
 
 Inside the decrypted SQLite database, each record row stores its human-readable content only as a per-case AEAD ciphertext (`payload`). The plain columns (ids, timestamps, sequence numbers, hashes, foreign keys) are visible only after the outer layer is removed.
 
-Where it lives: in the browser's IndexedDB as a single opaque blob (`src/ui/storage.js`), plus user-initiated `.relic` backup downloads. Nothing is written to localStorage, sessionStorage, cookies or console.
+Where it lives (`src/ui/storage.js`), always as the same opaque file and never anything else:
+- the browser's IndexedDB; or
+- a user-chosen file via the File System Access API, written with `createWritable()`, which swaps in atomically on `close()` so an interrupted write leaves the previous version intact; or
+- memory only ("no trace"), saved by download.
+
+Plus user-initiated `.relic` backup downloads. Nothing is written to localStorage, sessionStorage, cookies or console. A failed save never blocks later saves: the next save writes the newest complete file.
 
 ## What is NOT protected, honestly
 
@@ -51,7 +56,7 @@ Where it lives: in the browser's IndexedDB as a single opaque blob (`src/ui/stor
 5. **Vault size is visible** (ciphertext length ≈ database size).
 6. **A key holder can forge a fully consistent history** by rebuilding every record and hash. The chain detects partial tampering and corruption. Detecting a full rewrite needs the history fingerprint recorded elsewhere earlier; every tip export prints it for that reason.
 7. **No rollback protection.** An older backup file opens fine. That's by design for backups, but it means "latest" is not provable.
-8. **Same-origin storage.** IndexedDB is per browser origin. Opening the app via `file://` vs `http://localhost:8080` gives two separate vaults; some browsers treat every `file://` page as its own origin or clear it. Backups are the source of truth.
+8. **Same-origin storage.** IndexedDB is per browser origin. Opening the app via `file://` vs `http://localhost:8080` gives two separate browser vaults; some browsers treat every `file://` page as its own origin or clear it. File mode avoids this. Backups are the source of truth.
 
 ## Phase 4 readiness: per-exchange salts and one-way matching
 

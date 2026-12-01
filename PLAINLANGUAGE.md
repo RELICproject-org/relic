@@ -202,3 +202,70 @@ Plus, checked in a real browser: 0 outside network requests, 0 errors, no plaint
 1. **Nobody independent has reviewed the encryption yet.** Do Playbook Step 5 / Prompt E with a different AI before real casework.
 2. **The browser is the weakest link.** Extensions, sync features and clearing data are outside RELIC's control. A dedicated browser profile with no extensions is strongly recommended.
 3. **One copy until you back up.** Make downloading an encrypted backup a habit from day one.
+
+---
+
+## Task 9 — Portable vaults (USB stick) and "no trace" mode (v0.2.0)
+
+**What was built.** You now choose where a vault lives when you create it:
+
+| Mode | Works in | How it saves | What stays on the computer |
+|---|---|---|---|
+| **In this browser** | Any browser | Automatically, inside the browser | The encrypted vault, in that browser |
+| **In a file I choose** (e.g. USB stick) | Chrome, Edge, Brave | Automatically, into that file, after every change | Nothing |
+| **Open a file without leaving a trace** | Any browser | Only when you click **Save vault file** (downloads the updated file) | Nothing, apart from files you choose to download |
+
+The unlock screen offers "Open a vault file", "Open a file without leaving a trace" and "Restore a backup into this browser". The footer and **Settings → Where your vault is saved** always say which mode you're in.
+
+**When things go wrong:**
+- **USB stick pulled out while RELIC is open:** nothing is lost. The change stays open in RELIC, a red banner explains, and **Save now** retries once it's plugged back in.
+- **No false "Saved" message:** success messages say "NOT yet saved" if the save failed.
+- **Partial writes:** the browser writes to a temporary copy and swaps it in only when complete, so a yanked stick leaves the previous good version of the file.
+- **Locking or closing the tab with unsaved changes** asks first. If auto-lock hits in no-trace mode with unsaved changes, the file is downloaded for you before locking.
+
+**Also fixed:**
+- Some form fields that should hide, like "New case title" when an existing case is chosen, were showing. The cause was a styling rule overriding "hidden".
+- The pack can now rename a built-in entity type (it shows "Business / storefront" as intended).
+
+**How I checked it.**
+- `npm test` adds a simulated unplugged-USB test: save fails, nothing is lost, the retry works, and the reopened file contains everything.
+- A new browser test, `tools/browser-portable.js`, covers all three modes, including the unplug and the "unsaved changes" lock prompt, plus a browser without file support. It passed with 0 network requests and 0 errors.
+
+**Three fragile parts.**
+1. **The real "choose a file" window couldn't be tested automatically.** Browsers don't let test robots click it, so the test uses a stand-in. **Please do one real check on your Mac in Chrome:** create a vault "in a file I choose" on a USB stick, add a fact, lock, then "Open a vault file" and confirm the fact is there.
+2. **Firefox and Safari can't save straight to a file.** They get the no-trace mode instead, where saving is a manual download that lands in Downloads; you move it back to the stick yourself. It's easy to forget, which is why the banner nags.
+3. **A USB stick is a single point of failure.** Lost or broken means the vault is gone (though unreadable to a finder). A second encrypted backup is still essential.
+
+---
+
+## Task 10 — Releases you can trust
+
+**What was built.**
+- **`npm run release`** runs all tests, then builds `dist/relic-0.2.0.zip`. It holds just the app, docs, guide and `START-HERE.html`, with no tests or developer tools.
+- **A fingerprint.** `SHA256SUMS.txt` holds the zip's SHA-256 fingerprint. Publish it on GitHub *and* relicproject.org.
+- **A signature.** `SHA256SUMS.txt.sig` signs that fingerprint with **your** release key.
+- **Reproducible zips.** The zip is byte-identical every time it's built from the same source, on any computer. Anyone, including GitHub's automatic check that now runs on every change, can rebuild it and confirm the fingerprint matches.
+- **Your key, set up once.** `npm run release:keygen` creates your signing key. **Run it on your own Mac, not here.** I deliberately did *not* create a key in this cloud session: a signing key should never exist anywhere but your computer.
+- **Checking a download.** `tools/verify-release.js` and `docs/VERIFYING.md` explain how to check a download: one Terminal command for everyone, a signature check for technical folks.
+
+**Three fragile parts.**
+1. **The private key is precious.** Lose it and you need a new one (and must tell everyone). Leak it and someone could sign fake releases. Back it up offline; never put it in the repo, email or cloud storage.
+2. **The fingerprint must be published in two places** (GitHub and the website). Checking against only one place protects less.
+3. **The version number lives in two files** (`package.json` and `constants.js`). The test catches a mismatch.
+
+---
+
+## Task 11 — Getting-started guide and Download section
+
+**What was built.**
+- **`site/getting-started.html`:** a ten-step illustrated guide for someone like Maria, linked from the site menu and from `START-HERE.html`. It covers download, checking the fingerprint, unzipping, creating a vault, Quick Capture, duplicates, freshness colours, Classified, sending a tip, saving/backups/USB, good habits, and "if something goes wrong".
+- **Its 11 screenshots** come from the real app (fictional data from the charter), regenerated any time with `tools/guide-screenshots.js`.
+- **The landing page** now has a **Download RELIC** button and a **Get RELIC** section with four steps, a fingerprint box, and a link to the guide.
+- **`START-HERE.html`** is the first page in every download: an "Open RELIC" button and five things to know.
+
+Checked: no outside requests, all images load, and no sideways scrolling on a phone (one code box was widening the page; fixed).
+
+**Three fragile parts.**
+1. **Placeholders remain** for the Download button, GitHub links and the fingerprint box (`data-placeholder` in `site/index.html`). They can only be filled once the GitHub repo and first release exist.
+2. **Screenshots go stale** when screens change. Re-run `tools/guide-screenshots.js` before each release.
+3. **The guide promises behaviour.** If a feature changes, update the guide in the same change.

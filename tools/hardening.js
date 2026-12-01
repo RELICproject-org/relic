@@ -32,7 +32,7 @@ function grep(files, re, root, opts) {
 
 function scan(root) {
   const app = walk(path.join(root, 'src'), []).concat(walk(path.join(root, 'packs'), []));
-  const site = walk(path.join(root, 'site'), []);
+  const site = walk(path.join(root, 'site'), []).concat([path.join(root, 'START-HERE.html')].filter(f => fs.existsSync(f)));
   const all = app.concat(site);
   return [
     {

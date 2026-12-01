@@ -66,14 +66,19 @@
 
   function registerPack(p) { validate(p); registry[p.id] = p; return p; }
 
+  // Pack entries are added to the engine's list. A pack entry with the same id as a built-in one
+  // updates it (e.g. a clearer label) but can never remove it.
   function unionById(base, extra) {
-    var out = base.slice(), seen = {};
-    out.forEach(function (x) { seen[x.id] = true; });
-    (extra || []).forEach(function (x) { if (!seen[x.id]) { out.push(x); seen[x.id] = true; } });
+    var out = base.map(function (x) { return Object.assign({}, x); }), at = {};
+    out.forEach(function (x, i) { at[x.id] = i; });
+    (extra || []).forEach(function (x) {
+      if (at[x.id] === undefined) { at[x.id] = out.length; out.push(Object.assign({}, x)); }
+      else out[at[x.id]] = Object.assign(out[at[x.id]], x);
+    });
     return out;
   }
 
-  // Merge a pack over the defaults. Lists of typed things are unioned (a pack can't remove engine types);
+  // Merge a pack over the defaults. Lists of typed things are unioned (a pack can relabel but not remove engine types);
   // scalar settings and vocabulary lists are replaced.
   function resolve(packId) {
     var p = packId ? registry[packId] : null;

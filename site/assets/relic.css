@@ -216,3 +216,44 @@ footer { border-top: 4px solid var(--bar); padding: 3rem 0 4rem; margin-top: 2re
 .foot h3 { font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 .8rem; font-weight: 400; }
 .foot ul { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
 .foot li { margin-bottom: .45rem; }
+
+/* ---------- Getting-started guide ---------- */
+.guide { padding-bottom: 3rem; }
+.guide-head { padding: 3rem 0 1rem; }
+.guide-head h1 { font-size: clamp(2rem, 5vw, 2.8rem); letter-spacing: -.02em; line-height: 1.1; margin: .5rem 0 1rem; }
+.toc { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 1rem 0; margin-top: 2rem; }
+.toc ol { margin: 0; padding-left: 1.3rem; columns: 2 16rem; column-gap: 2rem; }
+.toc li { margin-bottom: .3rem; font-size: .95rem; }
+.step { padding: 2.75rem 0 1rem; border-bottom: 1px solid var(--line); }
+.step h2 { display: flex; align-items: center; gap: .8rem; margin-bottom: 1rem; }
+.num { display: inline-grid; place-items: center; width: 2rem; height: 2rem; background: var(--bar); color: var(--bg); font-family: var(--mono); font-size: .95rem; border-radius: 2px; flex: none; }
+.step p, .step li, .step dd { max-width: 44rem; }
+.step li { margin-bottom: .4rem; }
+.shot { margin: 1rem 0 1.25rem; }
+.shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.06); }
+.shot.narrow img { max-width: min(100%, 26rem); }
+.shot-row { display: grid; gap: 1.5rem; align-items: start; }
+@media (min-width: 860px) { .shot-row { grid-template-columns: minmax(0, 26rem) 1fr; } .shot-row .shot { margin-top: 0; } }
+.two-col { display: grid; gap: 1rem; }
+@media (min-width: 720px) { .two-col { grid-template-columns: 1fr 1fr; } }
+pre { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: .7rem .9rem; overflow-x: auto; margin: .3rem 0 1rem; }
+code, kbd { font-family: var(--mono); font-size: .88em; }
+kbd { border: 1px solid var(--fg); border-radius: 3px; padding: 0 .35rem; }
+.note { border-left: 4px solid var(--bar); background: var(--card); padding: .6rem .9rem; }
+.note.warn { border-left-color: #a35a00; }
+.legend-list { list-style: none; padding: 0; }
+.dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .5rem; vertical-align: middle; }
+.dot.green { background: #1d7a3e; } .dot.amber { background: #a35a00; } .dot.grey { background: #6b6b6b; }
+.checklist { list-style: none; padding: 0; }
+.checklist li::before { content: "▮ "; color: var(--accent); }
+.faq dt { font-weight: 650; margin-top: 1rem; }
+.faq dd { margin: .3rem 0 0; color: var(--muted); }
+
+/* ---------- Get RELIC section (home page) ---------- */
+.get-grid { display: grid; gap: 1.5rem; }
+@media (min-width: 860px) { .get-grid { grid-template-columns: 1.2fr 1fr; align-items: start; } }
+.steps-list { margin: 0; padding-left: 1.2rem; }
+.steps-list li { margin-bottom: .6rem; }
+.fingerprint { font-family: var(--mono); font-size: .78rem; word-break: break-all; background: var(--card); border: 1px solid var(--line); padding: .6rem .8rem; border-radius: 4px; }
+/* Let grid columns shrink on phones so code blocks scroll inside themselves instead of widening the page */
+.two-col > *, .shot-row > *, .get-grid > * { min-width: 0; }

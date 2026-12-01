@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting started with RELIC</title>
+  <meta name="description" content="A plain-language guide to downloading RELIC, creating your encrypted vault, logging facts, keeping sensitive details Classified, and sending a one-page tip.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="assets/relic-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/relic.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="wrap">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="index.html" aria-label="RELIC home">
+        <img class="mark" src="assets/relic-mark.svg" alt="" width="26" height="26">RELIC
+      </a>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="index.html#get">Download</a></li>
+        <li><a href="#" data-placeholder="github">GitHub</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main" class="wrap guide">
+    <header class="guide-head">
+      <span class="tag">[Guide]</span>
+      <h1>Getting started with RELIC</h1>
+      <p class="lede">About ten minutes, start to finish. No technical knowledge needed. If you can use a web browser and email, you can use RELIC.</p>
+      <nav class="toc" aria-label="On this page">
+        <ol>
+          <li><a href="#download">Download and check it</a></li>
+          <li><a href="#open">Open RELIC</a></li>
+          <li><a href="#vault">Create your vault</a></li>
+          <li><a href="#capture">Log a fact with Quick Capture</a></li>
+          <li><a href="#cases">Read your cases at a glance</a></li>
+          <li><a href="#classified">Keep sensitive details Classified</a></li>
+          <li><a href="#tip">Send a tip</a></li>
+          <li><a href="#saving">Saving, backups and USB sticks</a></li>
+          <li><a href="#habits">Good habits</a></li>
+          <li><a href="#help">If something goes wrong</a></li>
+        </ol>
+      </nav>
+    </header>
+
+    <section id="download" class="step">
+      <h2><span class="num">1</span> Download and check it</h2>
+      <p>Get RELIC from the <a href="index.html#get">Download</a> button on relicproject.org, or from the project's GitHub "Releases" page. You'll get a file named like <code>relic-0.2.0.zip</code>.</p>
+      <p><strong>Check it's the real thing (recommended).</strong> Anyone could pass around a tampered copy. Each release has a <em>fingerprint</em>, a long string of letters and numbers published on relicproject.org and on GitHub. Your copy must produce exactly the same one.</p>
+      <div class="two-col">
+        <div>
+          <p class="tag">On a Mac (Terminal app)</p>
+          <pre><code>shasum -a 256 ~/Downloads/relic-0.2.0.zip</code></pre>
+        </div>
+        <div>
+          <p class="tag">On Windows (PowerShell)</p>
+          <pre><code>Get-FileHash $HOME\Downloads\relic-0.2.0.zip</code></pre>
+        </div>
+      </div>
+      <p>Compare the result with the published fingerprint. If even one character differs, <strong>don't use that copy</strong>: download it again from the official page. (Technical volunteers can also check the release signature: see <code>docs/VERIFYING.md</code> in the download.)</p>
+    </section>
+
+    <section id="open" class="step">
+      <h2><span class="num">2</span> Unzip it and open RELIC</h2>
+      <ol>
+        <li>Double-click the zip to unzip it. Put the folder wherever suits you: your Desktop, Documents, or <strong>a USB stick</strong>.</li>
+        <li>Open the folder and double-click <code>START-HERE.html</code>, then click <strong>Open RELIC</strong>.</li>
+        <li>Use <strong>Chrome, Edge or Brave</strong> if you can: they can keep your vault in a file on a USB stick. Firefox works too, with one small difference (explained in <a href="#saving">step 8</a>).</li>
+      </ol>
+      <p class="note">RELIC never connects to the internet. There is no account, no sign-up, and nobody, including the people who make RELIC, can see your cases.</p>
+    </section>
+
+    <section id="vault" class="step">
+      <h2><span class="num">3</span> Create your vault</h2>
+      <div class="shot-row">
+        <figure class="shot narrow"><img src="assets/guide/create.png" alt="The Create your vault form: name, organization, passphrase twice, where to keep the vault, and a confirmation box." width="448" height="970" loading="lazy"></figure>
+        <div>
+          <p>Your <strong>vault</strong> is one encrypted file holding all your cases. Fill in:</p>
+          <ul>
+            <li><strong>Your name or initials.</strong> These show as "noted by" on what you log.</li>
+            <li><strong>Organization.</strong> This appears at the bottom of tips you send.</li>
+            <li><strong>A passphrase</strong> of four or five unrelated words, like <em>lantern otter maple ninety</em>. <strong>It cannot be reset.</strong> Write it down and keep it somewhere physically safe. If your browser offers to remember it, say no.</li>
+          </ul>
+          <p><strong>Where should RELIC keep this vault?</strong></p>
+          <ul>
+            <li><strong>In this browser:</strong> simplest, if you always use the same computer.</li>
+            <li><strong>In a file I choose:</strong> pick a spot on your USB stick (or anywhere). RELIC saves there automatically after every change and leaves nothing behind in the browser. Take the stick to any computer with Chrome, Edge or Brave.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="capture" class="step">
+      <h2><span class="num">4</span> Log a fact with Quick Capture</h2>
+      <div class="shot-row">
+        <figure class="shot narrow"><img src="assets/guide/capture.png" alt="The Quick Capture window with case, about, what did you see, source type and source fields." width="576" height="728" loading="lazy"></figure>
+        <div>
+          <p>Press <kbd>Q</kbd> anywhere (or click <strong>+ Quick Capture</strong>). One fact per entry:</p>
+          <ul>
+            <li><strong>Case:</strong> pick one, or choose "+ New case…" and give it a name.</li>
+            <li><strong>About:</strong> the phone number, business, address or username the fact is about.</li>
+            <li><strong>What did you see?</strong> One plain sentence.</li>
+            <li><strong>Source:</strong> a link, a place, or who told you.</li>
+          </ul>
+          <p>Press <kbd>Enter</kbd> to save. The date and time are stamped automatically, and can't be changed later.</p>
+          <p><strong>RELIC spots repeats.</strong> Type a number that's already in the case, even written differently, and RELIC asks:</p>
+          <figure class="shot"><img src="assets/guide/duplicate.png" alt="A prompt saying this phone already appears in this case, with Link to existing, Create new and Cancel." width="576" height="224" loading="lazy"></figure>
+          <p>Choose <strong>Link to existing</strong> so both facts point to the same number.</p>
+        </div>
+      </div>
+      <p><strong>Made a mistake?</strong> Each entry has a <strong>Correct</strong> button. Your correction is saved as a new entry, and the original stays visible, marked "replaced". RELIC never erases anything.</p>
+    </section>
+
+    <section id="cases" class="step">
+      <h2><span class="num">5</span> Read your cases at a glance</h2>
+      <figure class="shot"><img src="assets/guide/cases.png" alt="The case list showing a referred case with a grey dot and a stale case with an amber dot." width="1100" height="520" loading="lazy"></figure>
+      <ul class="legend-list">
+        <li><span class="dot green"></span><strong>Green:</strong> fresh, and not yet referred.</li>
+        <li><span class="dot amber"></span><strong>Amber:</strong> the newest fact is more than 3 days old. Leads go cold fast, so refer it or add something current.</li>
+        <li><span class="dot grey"></span><strong>Grey:</strong> already referred, or closed.</li>
+      </ul>
+      <figure class="shot"><img src="assets/guide/case.png" alt="A case page with tabs for observations, entities, links, indicators and history; each observation shows its age." width="1100" height="760" loading="lazy"></figure>
+      <p>Inside a case, every fact shows its age ("Today", "1d", "5d"). "✓ History intact" means RELIC re-checked that nothing in the case has been altered or damaged since it was written.</p>
+    </section>
+
+    <section id="classified" class="step">
+      <h2><span class="num">6</span> Keep sensitive details Classified</h2>
+      <figure class="shot"><img src="assets/guide/classified.png" alt="An entity marked CLASSIFIED whose value is hidden, with a Reveal button." width="1044" height="113" loading="lazy"></figure>
+      <p>When you enter the name of a possible minor or the location of a possible victim, tick <strong>Classified</strong>. It stays hidden, even from you, until you click <strong>Reveal</strong> and type your passphrase again. Every reveal is written to the activity log, and Classified details are never included in tips you send.</p>
+    </section>
+
+    <section id="tip" class="step">
+      <h2><span class="num">7</span> Send a tip</h2>
+      <div class="shot-row">
+        <figure class="shot narrow"><img src="assets/guide/export.png" alt="The export dialog with three quick-check questions and an option to mark the case as referral sent." width="576" height="410" loading="lazy"></figure>
+        <div>
+          <p>When your coordinator decides to refer a case, open it and click <strong>Cover Page: export tip</strong>. Tick the three quick checks, then <strong>Export tip</strong>.</p>
+          <p>Two files land in your Downloads folder:</p>
+          <ul>
+            <li>a <strong>one-page tip</strong> (open it, and print or save as PDF if needed);</li>
+            <li>a <strong>data file</strong> with the case details, for the receiving agency.</li>
+          </ul>
+          <p class="note warn">These files are <strong>not encrypted</strong>, so the detective can read them. Send them only the way your organization has agreed with the agency, then delete your copies.</p>
+        </div>
+      </div>
+      <figure class="shot"><img src="assets/guide/tip.png" alt="A one-page tip summary listing key details, dated observations with sources, connections, and a footer saying law enforcement validates all information independently." width="820" height="760" loading="lazy"></figure>
+      <p>The tip is a well-organized heads-up, not a finished investigation. Law enforcement validates all information independently.</p>
+    </section>
+
+    <section id="saving" class="step">
+      <h2><span class="num">8</span> Saving, backups and USB sticks</h2>
+      <div class="shot-row">
+        <figure class="shot narrow"><img src="assets/guide/settings.png" alt="The Where your vault is saved panel with a Download encrypted backup button." width="512" height="380" loading="lazy"></figure>
+        <div>
+          <p><strong>Settings &amp; activity → Where your vault is saved</strong> tells you where your vault lives.</p>
+          <p><strong>Keep a second copy.</strong> Click <strong>Download encrypted backup</strong> after any session where you added something. Without your passphrase, a backup is unreadable to anyone, so it's safe to keep on a second USB stick or in a drawer.</p>
+          <p><strong>Lock</strong> (top right) when you step away. RELIC also locks itself after 15 minutes without activity.</p>
+        </div>
+      </div>
+      <p><strong>On another computer</strong>, open RELIC and choose one of these:</p>
+      <figure class="shot narrow"><img src="assets/guide/other-ways.png" alt="Options: Open a vault file, Open a file without leaving a trace, Restore a backup into this browser." width="448" height="340" loading="lazy"></figure>
+      <ul>
+        <li><strong>Open a vault file</strong> (Chrome, Edge, Brave): keep working directly in the file on your USB stick. It saves automatically.</li>
+        <li><strong>Open a file without leaving a trace</strong> (any browser, including Firefox and Safari): nothing is stored on that computer. Changes stay in memory until you click <strong>Save vault file</strong>, which downloads the updated file. Move it back onto your USB stick.</li>
+        <li><strong>Restore a backup into this browser:</strong> copy a vault into this browser to keep using it there.</li>
+      </ul>
+      <p><strong>If the USB stick comes out while RELIC is open,</strong> nothing is lost. A red banner appears:</p>
+      <figure class="shot"><img src="assets/guide/unplugged.png" alt="A red banner saying RELIC couldn't save to the vault file and asking whether the USB stick is still connected, with a Save now button." width="1100" height="107" loading="lazy"></figure>
+      <p>Plug it back in and click <strong>Save now</strong>.</p>
+    </section>
+
+    <section id="habits" class="step">
+      <h2><span class="num">9</span> Good habits</h2>
+      <ul class="checklist">
+        <li>Use a long passphrase (four or five words), and never let the browser save it.</li>
+        <li>Use a dedicated browser profile for RELIC, with no extensions.</li>
+        <li>Download an encrypted backup after every session where you added something.</li>
+        <li>Mark sensitive names and victim locations <strong>Classified</strong>.</li>
+        <li>One fact per entry, always with a source.</li>
+        <li>Refer while it's fresh: watch for amber dots.</li>
+        <li>Delete exported tips from Downloads once they're sent.</li>
+        <li>Lock when you step away.</li>
+      </ul>
+    </section>
+
+    <section id="help" class="step">
+      <h2><span class="num">10</span> If something goes wrong</h2>
+      <dl class="faq">
+        <dt>I forgot my passphrase.</dt>
+        <dd>There is no reset and no back door. That's what keeps your cases safe if a laptop is stolen. The vault can't be opened. Start a new one, and write the new passphrase down.</dd>
+        <dt>RELIC opened with an empty "Create your vault" screen, but I had cases.</dt>
+        <dd>Your vault is somewhere else. Maybe it's in a file on your USB stick, so use <strong>Open a vault file</strong>. Maybe it was in a different browser, or you opened RELIC from a different folder. Or open your latest backup.</dd>
+        <dt>A red banner says RELIC couldn't save.</dt>
+        <dd>Usually the USB stick was unplugged. Nothing is lost while RELIC stays open: reconnect it and click <strong>Save now</strong>.</dd>
+        <dt>I don't see "Open a vault file".</dt>
+        <dd>Your browser doesn't support saving straight to files. Use Chrome, Edge or Brave, or use <strong>Open a file without leaving a trace</strong>.</dd>
+        <dt>Where did my exported tip go?</dt>
+        <dd>To your Downloads folder: two files starting with <code>relic-tip-</code>.</dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <div>
+        <p class="stamp">Locked. Logged. Lasting.</p>
+        <p class="mono" style="font-size:.78rem">RELIC: Referred, Encrypted &amp; Localized Intelligence Casefiles</p>
+        <p><span class="badge">NO TELEMETRY · NO COOKIES · NO TRACKING</span></p>
+      </div>
+      <div>
+        <h3>Project</h3>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="#" data-placeholder="github">GitHub</a></li>
+          <li><a href="#" data-placeholder="privacy">Privacy</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>License</h3>
+        <p>Free and open source under <strong>AGPL-3.0</strong>.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

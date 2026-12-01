@@ -3,3 +3,4 @@ node_modules/
 *.relic
 tests/.tmp/
 *.zip
+dist/

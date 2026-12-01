@@ -93,6 +93,8 @@ function testClock(start) { let t = start; const f = () => t; f.advance = (ms) =
     assert(p.classification_tags.includes('Illicit massage business'));
     assert(p.entity_types.some(t => t.id === 'phone') && p.entity_types.some(t => t.id === 'llc'), 'pack types should add to engine types');
     assert(p.quick_check.length <= 3 && p.stale_threshold_hours === 72);
+    assert(p.entity_types.find(t => t.id === 'business').label === 'Business / storefront', 'pack should be able to relabel a built-in type');
+    assert(P.resolve(null).entity_types.find(t => t.id === 'business').label === 'Business', 'relabeling must not leak into the defaults');
   });
   const pack = P.resolve('counter-trafficking');
 
@@ -344,6 +346,46 @@ function testClock(start) { let t = start; const f = () => t; f.advance = (ms) =
   });
   await check('The app version in the code matches package.json', () => {
     assert(C.APP_VERSION === require('../package.json').version, C.APP_VERSION + ' vs ' + require('../package.json').version);
+  });
+
+  // ------------------------------------------------------------------
+  heading('Release packaging');
+  const release = require('../tools/release.js');
+  const { listZip } = require('../tools/zip.js');
+  const { verify } = require('../tools/verify-release.js');
+  const relDir = path.join(TMP, 'release');
+  const keyDir = path.join(TMP, 'key');
+  let rel;
+  await check('Building the release twice gives byte-identical zips (anyone can rebuild and compare)', () => {
+    const a = release.build({ outDir: path.join(relDir, 'a'), keyPath: null });
+    const b = release.build({ outDir: path.join(relDir, 'b'), keyPath: null });
+    assert(a.sha === b.sha, a.sha + ' vs ' + b.sha);
+    rel = a;
+  });
+  await check('The release zip has the app, docs and START-HERE page, and no tests, tools or vault files', () => {
+    const names = listZip(fs.readFileSync(rel.zipPath));
+    const base = 'relic-' + rel.version + '/';
+    ['START-HERE.html', 'src/index.html', 'vendor/sodium.js', 'packs/counter-trafficking/pack.js', 'docs/PRIVACY.md', 'site/getting-started.html', 'LICENSE']
+      .forEach(f => assert(names.includes(base + f), 'missing ' + f));
+    assert(!names.some(n => /\/(tests|tools|\.github)\/|\.relic$|\/\.|package\.json$/.test(n)), 'developer or private file in zip');
+  });
+  await check('A signed release verifies, and a tampered zip or a signature from the wrong key is rejected', () => {
+    fs.mkdirSync(keyDir, { recursive: true });
+    const crypto = require('crypto');
+    const mk = () => { const k = crypto.generateKeyPairSync('ed25519'); return { priv: k.privateKey.export({ type: 'pkcs8', format: 'pem' }), pub: k.publicKey.export({ type: 'spki', format: 'pem' }) }; };
+    const mine = mk(), other = mk();
+    fs.writeFileSync(path.join(keyDir, 'k.pem'), mine.priv); fs.writeFileSync(path.join(keyDir, 'k.pub'), mine.pub); fs.writeFileSync(path.join(keyDir, 'o.pub'), other.pub);
+    const out = path.join(relDir, 'signed');
+    const r = release.build({ outDir: out, keyPath: path.join(keyDir, 'k.pem'), pubPath: path.join(keyDir, 'k.pub') });
+    assert(r.signed);
+    let v = verify(r.zipPath, { pub: path.join(keyDir, 'k.pub') });
+    assert(v.checksum && v.signature === 'valid', JSON.stringify(v));
+    v = verify(r.zipPath, { pub: path.join(keyDir, 'o.pub') });
+    assert(v.signature === 'INVALID', 'wrong key accepted');
+    const z = fs.readFileSync(r.zipPath); z[1000] ^= 1; fs.writeFileSync(r.zipPath, z);
+    v = verify(r.zipPath, { pub: path.join(keyDir, 'k.pub') });
+    assert(!v.checksum, 'tampered zip accepted');
+    assertThrows(() => release.build({ outDir: out, keyPath: path.join(keyDir, 'k.pem'), pubPath: path.join(keyDir, 'o.pub') }), /does not match/);
   });
 
   // ------------------------------------------------------------------

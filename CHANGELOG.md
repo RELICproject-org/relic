@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.2.0
+
+- **Portable vaults.** Choose where your vault lives when you create it:
+  - **In this browser** (as before).
+  - **In a file you choose**, e.g. on a USB stick. It saves automatically after every change and leaves nothing in the browser (Chrome, Edge, Brave).
+- **Open without leaving a trace.** In any browser, open a vault file into memory only. Changes are kept by clicking "Save vault file".
+- **Unplugged-USB safety.** If a save fails, nothing is lost: a red banner explains, and "Save now" retries. Success messages no longer say "saved" when the save failed. Locking with unsaved changes asks first.
+- **Releases.** Deterministic, reproducible release zips with a published SHA-256 fingerprint and an optional Ed25519 signature (`npm run release`, `tools/verify-release.js`).
+- **Getting started.** `START-HERE.html` in every download, and an illustrated guide (`site/getting-started.html`).
+- **Fix:** hidden form fields (e.g. "New case title") were showing when they shouldn't.
+
+## 0.1.0
+
+- First Phase 1 build:
+  - encrypted local vault, cases, entities, observations and relationships;
+  - Quick Capture, duplicate detection and freshness tracking;
+  - Classified tier, Cover Page tip export and activity log;
+  - hash-chained history and hardening scan.

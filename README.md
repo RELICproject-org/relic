@@ -20,30 +20,42 @@ Home: [relicproject.org](https://relicproject.org)  ·  License: AGPL-3.0
 
 ## Quickstart
 
-You need [Node.js](https://nodejs.org) 18 or newer (only for the test and the optional local server; the app itself is plain files).
+### For volunteers: download and run
 
-**Run the tests** (one command, no install step, no internet needed):
+1. Download the latest release zip (from relicproject.org or this repo's **Releases** page) and check its fingerprint: see [`docs/VERIFYING.md`](docs/VERIFYING.md).
+2. Unzip it onto your desktop or a USB stick.
+3. Open **`START-HERE.html`** and click **Open RELIC**. Nothing to install, no account, no internet needed.
+
+The illustrated guide is at `site/getting-started.html`. When you create your vault, choose where it lives:
+- **In this browser:** simplest.
+- **In a file you choose**, e.g. on your USB stick: saves automatically and leaves nothing in the browser (Chrome, Edge, Brave).
+- **On any other computer**, use "Open a vault file", or "Open a file without leaving a trace" (any browser).
+
+Keep a second copy: **Settings → Download encrypted backup**. There is no passphrase reset.
+
+### For developers
+
+Needs [Node.js](https://nodejs.org) 18+. No `npm install`; there are no dependencies.
 
 ```bash
 npm test
 ```
 
-**Open the app**, either way works:
-
-1. **Simplest:** double-click `src/index.html`. It opens in your browser and runs completely offline.
-2. **Local server** (recommended if your browser forgets your vault between sessions when opened as a file):
+That runs ~60 plain-English checks, including the offline/privacy hardening scan. It prints "(took N ms on this machine)" for passphrase strengthening; if that's well under 400 ms, the Argon2id setting should be raised before real use.
 
 ```bash
 npm start
 ```
 
-Then open <http://localhost:8080/> in your browser. The server only listens on your own computer.
+That serves the app at <http://localhost:8080/>, on this computer only.
 
-**First run:** create your vault (your name, organization, a passphrase of 4–5 unrelated words). Then press **Q** anywhere to Quick Capture a fact. `docs/PRIVACY.md` has the one-page good-habits list.
+```bash
+npm run release
+```
 
-**Check your passphrase-strengthening speed once:** `npm test` prints "(took N ms on this machine)". If it's well under 400 ms, ask for the setting to be raised *before* creating your real vault.
+That builds a reproducible, fingerprinted (and, with your key, signed) release zip into `dist/`. See [`docs/RELEASING.md`](docs/RELEASING.md).
 
-**Your vault lives inside the browser** you open RELIC in (encrypted, in the browser's own storage). Use **Settings → Download encrypted backup** regularly and keep the `.relic` file somewhere safe. Without your passphrase, that file (and the browser copy) is unreadable to anyone, including you. There is no password reset.
+Optional real-browser tests (need Playwright): `node tools/browser-walkthrough.js` and `node tools/browser-portable.js`.
 
 ## Project layout
 
@@ -62,10 +74,13 @@ relic/
 ├── packs/
 │   └── counter-trafficking/pack.js   domain vocabulary and settings, as plain JSON
 ├── vendor/              libsodium.js and sql.js, stored locally (see vendor/README.md)
+├── START-HERE.html      first page volunteers open after unzipping
+├── CHANGELOG.md
+├── RELEASE-KEY.pub      (after `npm run release:keygen`) public key that signs releases
 ├── tests/smoke.js       the end-to-end test (`npm test`)
-├── tools/               local server, schema dump, hardening scan, optional browser walkthrough
-├── docs/                CHARTER.md, PRIVACY.md, CRYPTO.md
-└── site/                landing page for relicproject.org
+├── tools/               local server, schema dump, hardening scan, release build/sign/verify, optional browser tests
+├── docs/                CHARTER.md, PRIVACY.md, CRYPTO.md, VERIFYING.md, RELEASING.md
+└── site/                landing page + getting-started guide for relicproject.org
 ```
 
 ## Phase 1 scope

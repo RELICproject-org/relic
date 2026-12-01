@@ -1,0 +1,20 @@
+# Runs the full test suite and rebuilds the release zip on every push and pull request.
+# The printed SHA-256 lets anyone confirm a published release was built from this exact source.
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Tests (includes the offline/privacy hardening scan)
+        run: npm test
+      - name: Rebuild the release zip (deterministic)
+        run: node tools/release.js --skip-tests
+      - name: Release fingerprint
+        run: cat dist/SHA256SUMS.txt
