@@ -30,6 +30,24 @@ function grep(files, re, root, opts) {
   return hits;
 }
 
+const REMOTE_LOAD = /(src|href)\s*=\s*["']\s*(https?:)?\/\/|@import\s+url\(\s*["']?https?:|url\(\s*["']?https?:/i;
+
+// The one exception: on the website's HTML pages, a plain <a> link (which loads nothing until a person clicks it)
+// to RELIC's own GitHub repository, with rel="noopener" and no attributes besides class, href and rel.
+// Only that tag is set aside; anything else on the same line is still scanned.
+const PROJECT_REPO = /^https:\/\/github\.com\/RELICproject-org\/relic(\/[A-Za-z0-9._-]+)*$/;
+function isProjectLink(tag) {
+  if (!/^<a(\s+(class|href|rel)="[^"]*")+>$/.test(tag)) return false;
+  const names = [], attrs = {};
+  tag.replace(/\s(class|href|rel)="([^"]*)"/g, (m, name, value) => { names.push(name); attrs[name] = value; return m; });
+  return new Set(names).size === names.length && attrs.rel === 'noopener' &&
+    PROJECT_REPO.test(attrs.href || '') && !/\/\.{1,2}(\/|$)/.test(attrs.href);
+}
+function onlyProjectLinks(rel, line) {
+  if (!/^site[\\/].*\.html$/.test(rel)) return false;
+  return !REMOTE_LOAD.test(line.replace(/<a\s[^<>]*>/g, tag => (isProjectLink(tag) ? '' : tag)));
+}
+
 function scan(root) {
   const app = walk(path.join(root, 'src'), []).concat(walk(path.join(root, 'packs'), []));
   const site = walk(path.join(root, 'site'), []).concat([path.join(root, 'START-HERE.html')].filter(f => fs.existsSync(f)));
@@ -41,7 +59,7 @@ function scan(root) {
     },
     {
       rule: 'No files loaded from the internet (every script, style, font and image is local)',
-      findings: grep(all, /(src|href)\s*=\s*["']\s*(https?:)?\/\/|@import\s+url\(\s*["']?https?:|url\(\s*["']?https?:/i, root)
+      findings: grep(all, REMOTE_LOAD, root, { allow: onlyProjectLinks })
     },
     {
       rule: 'No console logging anywhere in the app (nothing sensitive can end up in browser logs)',
