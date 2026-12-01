@@ -7,7 +7,8 @@
     VAULT_FORMAT_VERSION: 1,
 
     // Argon2id (libsodium crypto_pwhash, ALG_ARGON2ID13). 64 MiB of memory, 4 passes.
-    // Measured: ~0.3 s in Node and ~0.5 s in Chromium on a 2024-era laptop-class CPU (see PLAINLANGUAGE.md, Task 3).
+    // Measured on the build machine (a fast server CPU): ~0.24 s in Node and in Chromium. Target is ~0.5 s on a
+    // mid-range laptop: `npm test` prints the time on YOUR machine; raise OPSLIMIT if it shows well under ~400 ms.
     ARGON2_OPSLIMIT: 4,
     ARGON2_MEMLIMIT: 64 * 1024 * 1024,
 

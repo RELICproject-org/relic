@@ -56,6 +56,10 @@ function scan(root) {
       findings: grep(app, /indexedDB/, root, { allow: (rel) => rel === path.join('src', 'ui', 'storage.js') })
     },
     {
+      rule: 'No raw HTML insertion in the app (innerHTML, outerHTML, insertAdjacentHTML, document.write, eval)',
+      findings: grep(app, /\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write|\beval\s*\(|new Function\s*\(/, root)
+    },
+    {
       rule: 'Append-only in code too: no DELETE statements, and the only UPDATE fills in superseded_by',
       findings: grep(app, /\bDELETE\s+FROM\b|\bUPDATE\s+\w+\s+SET\b|\bDROP\s+(TABLE|TRIGGER)\b/i, root, {
         ignoreComments: true,

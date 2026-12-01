@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- No network, enforced by the browser: connect-src 'none' blocks every outgoing connection, even from libraries. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>RELIC</title>
+  <link rel="icon" href="assets/relic-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="app">
+    <div class="unlock">
+      <p class="wordmark">RELIC</p>
+      <p class="expansion">Records, Encrypted &amp; Localized Intelligence Casefiles</p>
+      <p class="busy" id="boot-status" role="status">Loading…</p>
+      <noscript><p class="notice">RELIC needs JavaScript turned on. It never connects to the internet.</p></noscript>
+    </div>
+  </div>
+
+  <!-- Libraries (stored locally in vendor/) -->
+  <script src="../vendor/sodium.js"></script>
+  <script src="../vendor/sql-wasm-binary.js"></script>
+  <script src="../vendor/sql-wasm.js"></script>
+  <!-- Engine -->
+  <script src="core/constants.js"></script>
+  <script src="core/crypto.js"></script>
+  <script src="core/normalize.js"></script>
+  <script src="core/freshness.js"></script>
+  <script src="core/pack.js"></script>
+  <script src="db/migrations.js"></script>
+  <script src="core/export.js"></script>
+  <script src="core/vault.js"></script>
+  <!-- Domain pack(s). Remove this line to run the generic engine with no pack. -->
+  <script src="../packs/counter-trafficking/pack.js"></script>
+  <!-- Interface -->
+  <script src="ui/storage.js"></script>
+  <script src="ui/dom.js"></script>
+  <script src="ui/forms.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

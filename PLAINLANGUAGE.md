@@ -65,7 +65,7 @@ There's also a tiny optional local server (`npm start`) that hands the app's fil
 
 **How your data is protected, as a set of boxes inside boxes:**
 
-1. **Your passphrase never gets stored anywhere.** When you type it, RELIC runs it through Argon2id, a deliberately slow, memory-hungry scrambler. It takes about a quarter to half a second and 64 MB of memory each time. That's unnoticeable for you, but it makes guessing millions of passphrases impractically expensive for a thief. The result is your **root key**.
+1. **Your passphrase never gets stored anywhere.** When you type it, RELIC runs it through Argon2id, a deliberately slow, memory-hungry scrambler. It takes roughly a quarter to half a second (depending on the computer) and 64 MB of memory each time. That's unnoticeable for you, but it makes guessing millions of passphrases impractically expensive for a thief. The result is your **root key**.
 2. **The root key unlocks one random master key (the vault key).** The vault key, not your passphrase, does the real work. If you change your passphrase later, only this one small lock needs redoing.
 3. **Each case has its own key**, locked by the vault key. Every card in a case is encrypted with that case's key. In Phase 2 this lets you hand a teammate one case without exposing the rest.
 4. **The whole database is encrypted again** with the vault key before it's saved. The saved file has no label, no header, nothing recognizable. The test checks that none of the case's words appear in it and that its bytes look statistically random.
@@ -85,4 +85,39 @@ There's also a tiny optional local server (`npm start`) that hands the app's fil
 2. **"Wiping keys from memory" is best effort.** Web browsers can quietly keep copies we can't reach. Protection against someone imaging the memory of a running, unlocked laptop is not possible in a browser. Lock when you step away.
 3. **The scrambler settings are fixed in the code.** Changing the Argon2id strength or the file layout later would make existing vaults unopenable unless a careful upgrade path is written. That's why they're in `constants.js` with a warning.
 
-**Measured on this build machine:** passphrase strengthening ~0.24 s in Node and ~0.5 s in the browser. Unlocking does it once. Creating a vault does it twice (once for the vault, once for the Classified lock).
+**Measured on the build machine** (a fast cloud server): passphrase strengthening takes ~0.24 s, both in Node and in a real browser. Unlocking does it once; creating a vault does it twice (about 0.75 s total). The spec's target is about half a second on a mid-range laptop. **When you run `npm test` on your Mac, look for the line "(took N ms on this machine)" and tell me the number**: if it's well under 400 ms, the setting should be made stronger *before* you create your real vault, because changing it later is a migration.
+
+---
+
+## Tasks 4 & 5 — The app: screens, forms, Quick Capture, freshness, Export Tip
+
+**What was built.** The app you actually use, at `src/index.html`. Double-click it, or run `npm start` and open http://localhost:8080.
+
+| Screen | What it does |
+|---|---|
+| **Unlock / Create** | First time: your name, organization, passphrase (twice), and a tick-box confirming you understand there's no reset. After that: passphrase only. Also "Open a backup file", for a new computer or an air-gapped machine. |
+| **Cases** | One card per case with status, category, counts, and a coloured freshness dot: **green** = fresh and not yet referred, **amber** = newest fact older than 72 hours, **grey** = referred or closed. Freshest cases first. |
+| **Case detail** | Tabs for Observations, Entities, Links, Indicators and Case history. Every observation shows its age ("Today", "3d"); old ones turn amber. A line at the top re-checks the history chain each time you open the case ("✓ History intact · 9 records"). Status can be changed from a dropdown (the old status is kept in Case history). |
+| **Quick Capture** | The big blue button on every screen, or press **Q** anywhere. Pick the case (or start a new one right there), type what it's about, the fact, and the source. **Enter saves.** Shift+Enter adds a new line. The time is stamped by the app and can't be typed in. Source type defaults to "Online ad" (set by the pack). |
+| **Duplicate check** | Type a phone another way ("813.555.0142") and RELIC says: *"This phone already appears in this case: +1 (813) 555-0142 — 2 existing observations."* → **Link to existing** / Create new / Cancel. |
+| **Correct** | Every observation has a Correct button. The correction is a new entry; the original stays, struck through and marked "replaced by a correction". |
+| **Classified** | Tick "Classified" when entering a sensitive name or location. It shows as a black CLASSIFIED label with "Hidden". **Reveal** asks for your passphrase again, and every reveal is logged. Settings has "Lock Classified now". |
+| **Link entities / Create indicator** | Link: "this phone *is a contact number for* this business, *probable*, based on *this observation*". Indicator: makes a one-way fingerprint for future cross-org matching. |
+| **Cover Page: export tip** | Three optional tick-boxes (source noted? still current? duplicates checked?), a "mark as referral sent" box, then one click downloads **two files**: a one-page tip (`.html`, print it to PDF if needed) and the case data (`.json`). Classified items are left out; the tip says how many were withheld. The footer reads "Compiled by [your org] volunteers. Law enforcement validates all information independently." |
+| **Settings & activity** | Your name and org, **Download encrypted backup**, Classified lock, "Check all cases" (integrity), and the activity log (unlocks, Classified reveals, exports). |
+
+**Safety behaviour you'll notice:**
+- **Lock** (top right) wipes keys and clears the page instantly. It also locks automatically after 15 minutes without activity.
+- The page is told by the browser itself to block all network connections, so even a buggy library can't phone home.
+- Nothing you type is ever treated as code. A fact containing `<script>` just shows as text.
+
+**How I checked it.** Two layers:
+1. **`npm test`** (52 checks) runs the engine end to end.
+2. **A real-browser walkthrough** (`tools/browser-walkthrough.js`, optional, needs Playwright) clicks through Maria's whole day: create vault → Quick Capture with a new case → same phone typed differently → duplicate prompt → business → link → Classified entity → reveal with passphrase → correction → export tip (both files downloaded) → settings, integrity check, backup → lock (page cleared) → wrong passphrase refused → unlock → everything back → phone-width layout.
+
+The walkthrough passed opening the file directly *and* via `npm start`, with **0 outside network requests and 0 browser errors**. It also confirmed the copy stored in the browser contains none of the case's words.
+
+**Three fragile parts.**
+1. **Your vault lives in one browser.** Opening `index.html` by double-click and opening it through `npm start` are, to the browser, two different websites with two separate vaults. Some browsers also wipe data for files opened directly. **Pick one way and stick to it. Download an encrypted backup regularly.** The backup is the real copy.
+2. **The duplicate check only looks inside the same case**, and only for the same kind of thing (phone vs phone). Spotting a number across *different* cases is a natural next feature, not built yet.
+3. **Exported tip files are not encrypted.** That's unavoidable (the detective has to read them), but they land in your Downloads folder. Send them through a trusted channel and delete local copies afterwards; the export screen reminds you.
