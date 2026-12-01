@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RELIC — Redacted until it matters</title>
+  <meta name="description" content="RELIC (Records, Encrypted & Localized Intelligence Casefiles) is a local-first, encrypted, tamper-evident case file for investigators. Open code, closed data.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="assets/relic-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/relic.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="wrap">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="#top" aria-label="RELIC home">
+        <img class="mark" src="assets/relic-mark.svg" alt="" width="26" height="26">RELIC
+      </a>
+      <ul>
+        <li><a href="#what">What</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#trust">Trust</a></li>
+        <li><a href="#modules">Modules</a></li>
+        <li><a href="#roadmap">Roadmap</a></li>
+        <li><a href="#" data-placeholder="github">GitHub</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero wrap" id="top" aria-labelledby="hero-title">
+      <img class="mark" src="assets/relic-mark.svg" alt="RELIC logo mark" width="56" height="56">
+      <p class="wordmark" aria-hidden="true">RELIC</p>
+      <p class="expansion mono">Records, Encrypted &amp; Localized Intelligence Casefiles</p>
+
+      <h1 class="hero-title" id="hero-title" tabindex="0">
+        <span class="redact">Redacted</span> until it <span class="redact">matters.</span>
+      </h1>
+      <p class="hint mono" aria-hidden="true">// hover or tap to declassify</p>
+
+      <p class="lede">A local-first, encrypted, tamper-evident case file for investigators. With an optional blind relay for teams, and open code so any org can run its own.</p>
+
+      <div class="ctas">
+        <a class="btn primary" href="#" data-placeholder="github">View on GitHub →</a>
+        <a class="btn" href="#" data-placeholder="charter">Read the charter</a>
+      </div>
+    </section>
+
+    <!-- WHAT IT IS -->
+    <section class="block" id="what" aria-labelledby="what-h">
+      <div class="wrap">
+        <div class="block-head">
+          <span class="tag">[01 / What it is]</span>
+          <h2 id="what-h">Open code. Closed data.</h2>
+        </div>
+        <div class="prose">
+          <p>RELIC is a case file that lives on the investigator's own machine, where every record is encrypted the moment it's written and sealed so it can never be quietly rewritten.</p>
+          <p>Teams can sync through an optional <strong>blind relay</strong>: a server that only ever holds scrambled data and never holds a key. If the relay disappears, nothing of value is lost.</p>
+          <p>The code is open so any organization can inspect it, run it, or fork it. The casework stays with the people doing it.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHO IT'S FOR -->
+    <section class="block" id="who" aria-labelledby="who-h">
+      <div class="wrap">
+        <div class="block-head">
+          <span class="tag">[02 / Who it's for]</span>
+          <h2 id="who-h">Built for the people doing the work.</h2>
+        </div>
+        <div class="who">
+          <ul>
+            <li>Counter-trafficking NGOs, large and small</li>
+            <li>Volunteer investigators working a few hours a week</li>
+            <li>Referral organizations handing cases to law enforcement</li>
+            <li>Anyone who has felt uneasy keeping victim data in a shared spreadsheet</li>
+          </ul>
+          <div class="callout">
+            <p class="tag" style="margin:0 0 .6rem">[PACK: COUNTER-TRAFFICKING]</p>
+            <p style="margin:0">The core engine doesn't know anything about any particular kind of investigation. Domain knowledge (entity types, checklists, export templates) ships as swappable <em>packs</em>. Counter-trafficking is the first one. Missing persons, fraud and journalism packs can follow without touching core code.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="block" id="features" aria-labelledby="features-h">
+      <div class="wrap">
+        <div class="block-head">
+          <span class="tag">[03 / Features]</span>
+          <h2 id="features-h">Six guarantees, built in.</h2>
+        </div>
+        <div class="grid three">
+          <article class="card">
+            <span class="tag">[CORE: CRYPTO]</span>
+            <h3>Encrypted at rest</h3>
+            <p>Every record is encrypted on your device before it's stored. A stolen laptop or seized server yields noise.</p>
+          </article>
+          <article class="card">
+            <span class="tag">[CORE: INTEGRITY]</span>
+            <h3>Tamper-evident records</h3>
+            <p>Each entry is chained to the one before it. Any alteration after capture is detectable.</p>
+          </article>
+          <article class="card">
+            <span class="tag">[CORE: HISTORY]</span>
+            <h3>Append-only case history</h3>
+            <p>Nothing is edited or deleted. Corrections are added as new records, so the full history stays intact.</p>
+          </article>
+          <article class="card">
+            <span class="tag">[MODULE: CLASSIFIED]</span>
+            <h3>Classified field tier</h3>
+            <p>The most sensitive details sit behind a second key. Unlocking them is deliberate, and every unlock is logged.</p>
+          </article>
+          <article class="card">
+            <span class="tag">[MODULE: OFF RECORD]</span>
+            <h3>Offline by default</h3>
+            <p>No accounts, no cloud, no telemetry. Sync is optional, and air-gapped use is fully supported.</p>
+          </article>
+          <article class="card">
+            <span class="tag">[MODULE: COVER PAGE]</span>
+            <h3>Export to law enforcement</h3>
+            <p>A verified, sourced summary plus the sealed record behind it. The detective doesn't need RELIC to read it.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT TRUSTS -->
+    <section class="block" id="trust" aria-labelledby="trust-h">
+      <div class="wrap">
+        <div class="block-head">
+          <span class="tag">[04 / How it trusts]</span>
+          <h2 id="trust-h">Assume the worst. Design for it.</h2>
+        </div>
+        <ul class="trust-lines">
+          <li><span class="tag">01</span>Nothing centralized to hack.</li>
+          <li><span class="tag">02</span>Nothing raw to steal.</li>
+          <li><span class="tag">03</span>Every access logged.</li>
+        </ul>
+        <div class="prose">
+          <p>RELIC assumes laptops get stolen, servers get breached, and moles occasionally get in. Each case has its own key, so joining an org doesn't open every file. There's no bulk export and no public feed. Every view, unlock and export leaves a sealed record. Organizations comparing notes exchange only one-way fingerprints, never case files.</p>
+          <p>It doesn't pretend to fix everything. Compromised devices, coercion and human error are named plainly in the threat model, along with how the design limits the damage.</p>
+        </div>
+        <blockquote class="quote">
+          <p>“Open code, closed data. Nothing centralized to hack, nothing raw to steal, nothing silent to do. Every access leaves a sealed record.”</p>
+        </blockquote>
+      </div>
+    </section>
+
+    <!-- MODULES -->
+    <section class="block" id="modules" aria-labelledby="modules-h">
+      <div class="wrap">
+        <div class="block-head">
+          <span class="tag">[05 / Modules]</span>
+          <h2 id="modules-h">One engine, a family of tools.</h2>
+        </div>
+        <ul class="modules">
+          <li><span class="name">RELIC</span><span class="desc">The core engine and case manager.</span></li>
+          <li><span class="name">RELIC Pocket Log</span><span class="desc">Quick field notes that sync into the case.</span></li>
+          <li><span class="name">RELIC Open Source</span><span class="desc">OSINT lookups for names, usernames, emails and phone numbers.</span></li>
+          <li><span class="name">Classified</span><span class="desc">The restricted-field tier: a second key for the most sensitive data.</span></li>
+          <li><span class="name">Cover Page</span><span class="desc">A clean, verified case summary for law-enforcement hand-off.</span></li>
+          <li><span class="name">Off Record</span><span class="desc">Air-gapped mode. Fully offline, moved by USB.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ROADMAP -->
+    <section class="block" id="roadmap" aria-labelledby="roadmap-h">
+      <div class="wrap">
+        <div class="block-head">
+          <span class="tag">[06 / Roadmap]</span>
+          <h2 id="roadmap-h">Built in the open, one phase at a time.</h2>
+        </div>
+        <ol class="roadmap">
+          <li class="now"><span class="tag">Phase 1 · in progress</span><strong>Local case file</strong><p>Single-user, offline, encrypted. Cases, entities, observations and relationships, with JSON/CSV export.</p></li>
+          <li><span class="tag">Phase 2</span><strong>Team sync</strong><p>Blind relay, per-case sharing, multiple devices, encrypted attachments.</p></li>
+          <li><span class="tag">Phase 3</span><strong>Integrity &amp; trust</strong><p>Hash-chained audit log, verification gates, Cover Page export, Classified tier, key recovery.</p></li>
+          <li><span class="tag">Phase 4</span><strong>Federation</strong><p>Signed fingerprint bundles, cross-org matching, and a published protocol spec.</p></li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <div>
+        <p class="stamp">Locked. Logged. Lasting.</p>
+        <p class="mono" style="font-size:.78rem">RELIC: Records, Encrypted &amp; Localized Intelligence Casefiles</p>
+        <p><span class="badge">NO TELEMETRY · NO COOKIES · NO TRACKING</span></p>
+      </div>
+      <div>
+        <h3>Project</h3>
+        <ul>
+          <li><a href="#" data-placeholder="github">GitHub</a></li>
+          <li><a href="#" data-placeholder="charter">Charter</a></li>
+          <li><a href="#" data-placeholder="threatmodel">Threat model</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>License</h3>
+        <p>Free and open source under <strong>AGPL-3.0</strong>.</p>
+        <p style="font-size:.8rem">Apache-2.0 with an ethics clause is under consideration.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/relic.js"></script>
+</body>
+</html>
