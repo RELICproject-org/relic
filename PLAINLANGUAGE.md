@@ -269,3 +269,12 @@ Checked: no outside requests, all images load, and no sideways scrolling on a ph
 1. **Placeholders remain** for the Download button, GitHub links and the fingerprint box (`data-placeholder` in `site/index.html`). They can only be filled once the GitHub repo and first release exist.
 2. **Screenshots go stale** when screens change. Re-run `tools/guide-screenshots.js` before each release.
 3. **The guide promises behaviour.** If a feature changes, update the guide in the same change.
+
+---
+
+## Owner checks on a real Mac (2026-12-01)
+
+- `npm test` on a MacBook Air: all checks passed. Argon2id at 4 passes took 278 ms, so it was raised to 7 passes (~0.5 s).
+- **Firefox check passed on the owner's Mac:** created a vault in the browser, added a fact, downloaded an encrypted backup to a USB stick, then opened it with "Open a file without leaving a trace" and the fact was there.
+- Release signing key created on the owner's Mac. Public fingerprint `16F7 B8C3 C4A1 5C58 B7A2 9D0C E30C 3661 EAD6 6EBE E5BB C7FA EA7B 801F 8B38 9559`, published in the README and on the site.
+- Not yet checked on real hardware: Safari (untested anywhere), and saving directly to a USB file (Chrome/Edge/Brave only; the owner uses Firefox).
