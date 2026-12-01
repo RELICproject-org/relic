@@ -1,6 +1,6 @@
 # RELIC
 
-**Records, Encrypted & Localized Intelligence Casefiles**
+**Referred, Encrypted & Localized Intelligence Casefiles**
 
 > *Redacted until it matters.*  ·  **Locked. Logged. Lasting.**
 

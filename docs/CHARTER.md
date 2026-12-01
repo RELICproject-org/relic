@@ -1,6 +1,6 @@
 # RELIC — Architecture Charter
 
-**Records, Encrypted & Localized Intelligence Casefiles**
+**Referred, Encrypted & Localized Intelligence Casefiles**
 Open-Source Counter-Trafficking Case Platform
 
 *Recursive reading (the open-source in-joke, GNU-style): RELIC Encrypts Local Intelligence Casefiles.* Home: relicproject.org. Institutional framing (SIPRNet-style): the acronym is the name in daily use ("log it in RELIC"); the full expansion lives in the charter, README header, and site footer.
@@ -50,8 +50,10 @@ No other products exist under the RELIC name. Anything else is a roadmap item at
           ▼ optional federated exchange
 ┌─────────────────────────────────────────────────────────────┐
 │  INDICATOR EXCHANGE (org-to-org)                             │
+│  • Paired peers only — mutual key exchange & approval first  │
 │  • Hashed derivatives only (hashed phones, ad fingerprints)  │
 │  • Import/export bundles — never raw case data               │
+│  • One-way confirmation: importer learns; exporter is blind  │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -97,6 +99,7 @@ Following the proven pattern used by Bitwarden and Standard Notes:
 - **Vault key:** a random 256-bit key encrypts all data (fast, per-record encryption).
 - **Per-case keys:** each case gets its own key, wrapped by the vault key. Sharing a case = giving someone the case key, not your vault key.
 - **Group keys:** your org has a group key; cases shared with the team are wrapped for the group.
+- **Org signing keys (federation):** each org generates a signing keypair locally; the public key represents the org in exchanges. There is no global directory of orgs.
 - **Transport:** TLS everywhere; payloads are already encrypted, so a compromised relay exposes only ciphertext and timestamps.
 - **Nothing usable if a laptop is seized:** strong passphrase (optionally + YubiKey challenge-response) means the local database is just noise without your credentials.
 
@@ -121,9 +124,18 @@ Intentionally avoided: blockchain, custom protocols, exotic databases, anything 
 
 ## 6. Sharing & Federation (the MISP-inspired layer)
 
-This is Phase 2, but the schema must anticipate it now.
+This is Phase 4, but the schema must anticipate it now.
 
-**Export:** an analyst selects specific entities/observations → RELIC generates a "derivative bundle" — hashed identifiers, ad fingerprints, coarse geography — signed with the org's key. **Import:** another org loads the bundle; their client flags any local match ("this hashed phone appears in 3 of my cases"). Nobody exchanges raw data. The protocol answers "are we looking at the same network?" without either side revealing casework.
+**Peer pairing — the prerequisite for everything.** Before any indicator ever moves between two orgs, a deliberate human sequence must complete:
+
+- **Identity exists locally only.** Each org's signing keypair is generated inside its own instance. There is no registry, no directory, no way to discover an org you haven't been introduced to.
+- **Human introduction.** One org contacts another out-of-band (existing relationship, mutual LE contact, conference). They exchange and verify public keys the way Signal users compare safety numbers.
+- **Mutual approval, local and silent.** Each org independently adds the other to its trusted-peers list. Approval is bidirectional but invisible: A approving B does nothing on B's side, and an unanswered approval is indistinguishable from absence. Both must pair before any exchange is possible.
+- **Only then, deliberate bundles.** Even between paired peers, nothing syncs ambiently — every bundle is composed and sent by a human analyst on purpose.
+
+**Exchange mechanics:**
+
+**Export:** an analyst selects specific entities/observations → RELIC generates a "derivative bundle" — hashed identifiers, ad fingerprints, coarse geography — salted per exchange and signed with the org's key. **Import:** the peer loads the bundle; their client flags any local match ("this bundle matches 3 observations in your cases"). **One-way confirmation:** match results flow only to the importing org. The exporter receives no notification of matches, ever. Matching is a doorbell that rings only inside the house. Nobody exchanges raw data. The protocol answers "are we looking at the same network?" without either side revealing casework.
 
 **Data model hook:** every Observation carries a pre-computed derivative_hash field from day one, so matching later requires no retroactive processing.
 
@@ -156,8 +168,9 @@ This is Phase 2, but the schema must anticipate it now.
 - Key revocation + Shamir-style recovery
 
 **Phase 4 — Federation:**
-- Signed derivative bundles
-- Cross-org import/match
+- Org signing keys + peer pairing flow (out-of-band key exchange, mutual trusted-peers lists)
+- Signed, salted derivative bundles
+- Cross-org import/match with one-way confirmation
 - Publish protocol spec so other orgs can implement compatible exporters
 
 ## 9. What Makes RELIC Meshtastic-Like
@@ -195,7 +208,7 @@ The screenshot gets encrypted automatically. If her laptop were stolen tonight, 
 
 **The detective's experience.** He gets tips constantly, usually rambling emails. This one arrives organized, dated, sourced to public records, and current. He spends thirty seconds scanning it instead of thirty minutes deciphering it. He doesn't take it at face value — he never does, with any tip — but it's easy to act on: the phone number is there to run, the address is there to check, the LLC name is there to pull. He opens a workup. RELIC did its whole job: it got the tip moved.
 
-**Meanwhile, quietly, elsewhere.** Months later, another nonprofit two counties over (running their own RELIC instance on their own server) wonders if they're seeing the same "LL Holdings" phone number. Their analysts swap nothing raw — just sealed fingerprints. A match lights up. Two teams now know they're looking at the same network and coordinate through the detective. Neither ever saw the other's case files.
+**Meanwhile, quietly, elsewhere.** Months later, another nonprofit two counties over (running their own RELIC instance on their own server) wonders if they're seeing the same "LL Holdings" phone number. Through an existing human relationship, the two orgs pair up — keys exchanged and verified, both added to each other's trusted-peers lists. Their analysts then swap nothing raw — just sealed, salted fingerprints in a signed bundle. Org B's copy of RELIC quietly flags three local matches. A match lights up on their side. Two teams now know they're looking at the same network and coordinate through the detective. Neither ever saw the other's case files, and neither learned anything they couldn't have guarded anyway — the exporter never even finds out a match occurred.
 
 **Nothing else changed for Maria.** She still just types facts into a form. The security, the timestamps, the encryption, the cross-org matching — that's all plumbing she never thinks about. Tools win when they disappear into the work.
 
@@ -231,6 +244,16 @@ Could an adversary pose as a volunteer and join an org? Yes — that risk predat
 ### Layer 4 — The collaboration layer gives adversaries nothing to steal
 
 Even the cross-org indicator exchange shares sealed fingerprints, never raw data. An infiltrator inside Org A cannot harvest Org B's casework through the exchange, because Org B's raw records never leave Org B. Worst case for an adversary: they learn a hashed phone number they already knew — they own it.
+
+### Layer 5 — Probing the exchange: the reconnaissance attack, and why it's architecturally worthless
+
+The sharpest attack against federation: an adversary (or a turned partner) submits a bundle containing fingerprints of their own phone numbers, aliases, and properties — hoping an importing org's matches reveal "someone is investigating me." This is a classic membership-inference / probing attack, and the design kills it three ways:
+
+- **Confirmation is one-way — the load-bearing defense.** Match results flow only to the importing org; the exporting org receives no match notification, ever. Run the attack through: the attacker sends a bundle of their own identifiers → the victim org's copy of RELIC quietly flags matches to itself → the attacker hears silence. The probing side is blind by architecture. A doorbell that rings only inside the house tells the visitor nothing about who's home.
+- **Pairing gates the probe behind a human relationship.** Bundles cannot be sent to strangers — there is no directory, no pool, no discovery mechanism. Two orgs must first exchange and verify signing keys out-of-band, and mutually add each other to their trusted-peers lists, before any bundle can move. An attacker must first become a vetted, trusted partner — which reduces the attack to the insider-threat problem of Layer 3, where the honest answer is vetting, not code.
+- **Salts defeat precomputation.** Bundle fingerprints are salted per exchange, so an attacker cannot pre-hash their empire's identifiers once and reuse the results. Every probe is relationship-specific, deliberate, and leaves the standard logged, signed trail (who sent what, when, to whom).
+
+**Honest residuals for this layer:** (a) a malicious importer — a vetted partner who turns — learns whatever the exporter deliberately placed in a bundle; mitigated by the share-minimum-necessary design (coarse subsets, never full entity lists) and vetting discipline, which is the same exposure as any intelligence sharing, digital or over coffee. (b) Humans can still probe socially ("are you looking at 555-0143?") — that is opsec territory, not software; RELIC's standing answer is to shrink what bad actors can reach, make every exchange deliberate and logged, and give silent probing no payoff.
 
 ### Honest residual risks (what RELIC does NOT fix)
 
@@ -288,8 +311,8 @@ Not "RELIC is better than Google Workspace." Rather: "Google Workspace was never
 ## 13. Immediate Next Steps
 
 - Register relicproject.org today (grab relicproject.com if cheap; 301-redirect).
-- Final name check: USPTO quick-screen for "RELIC" in software classes; search the expansion for collisions with real government program names.
+- Final name check: USPTO quick-screen for "RELIC" in software classes; search the expansion ("Referred, Encrypted & Localized Intelligence Casefiles") for collisions with real government program names.
 - Stand up the repo: GitHub org (public code from day one), README = motto + one-liner + expansion + operational-reality statement, license chosen (AGPL vs Apache + ethics clause).
 - Register the identity: separate foundation OR fiscal sponsorship under an existing 501(c)(3) — decide after confirming first-wave interest from 2–3 orgs.
-- Build Phase 1: use the updated Master Build Prompt (reframed for referral-support, not evidence-production); dogfood in your own IMB workflow first.
+- Build Phase 1: use the Master Build Prompt v2 (referral-support posture; personal-workflow module names removed); dogfood in your own IMB workflow first.
 - Bootstrap economics: no fundraising until 5–10 orgs are using it. Grants become winnable only after real adoption exists.

@@ -75,7 +75,7 @@
       var box = h('div', { class: 'unlock' },
         h('img', { class: 'mark', src: 'assets/relic-mark.svg', alt: '' }),
         h('h1', { class: 'wordmark' }, 'RELIC'),
-        h('p', { class: 'expansion' }, 'Records, Encrypted & Localized Intelligence Casefiles'));
+        h('p', { class: 'expansion' }, 'Referred, Encrypted & Localized Intelligence Casefiles'));
       if (message) box.appendChild(h('p', { class: 'notice', role: 'status' }, message));
       box.appendChild(stored ? unlockForm(stored) : createForm());
       box.appendChild(h('p', { class: 'small muted', style: null }, 'Everything stays on this computer. RELIC makes no network connections.'));

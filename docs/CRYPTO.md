@@ -47,11 +47,22 @@ Where it lives: in the browser's IndexedDB as a single opaque blob (`src/ui/stor
 1. **JavaScript cannot guarantee key erasure.** `lock()` zeroes key buffers with `sodium_memzero`, closes the database, and drops references, but engine copies, strings (the passphrase itself is a JS string), and garbage-collector timing are outside our control. Full protection against memory forensics on a running machine is not possible in a browser.
 2. **A compromised endpoint** (malware, a malicious browser extension) can read anything shown on screen or typed. Recommend a dedicated browser profile with no extensions.
 3. **Exports are plaintext by design.** The tip (HTML) and data bundle (JSON) are written only when the user clicks export, and the UI says so. Classified fields are always withheld from both.
-4. **derivative_hash is guessable for small spaces.** US phone numbers (~10¹⁰) and common names can be brute-forced given the network salt. This is inherent to any matchable hash. It matters for Phase 4 (exchange); within a vault it sits inside two encryption layers.
+4. **derivative_hash is guessable for small spaces.** US phone numbers (~10¹⁰) and common names can be brute-forced given the network salt. This is inherent to any matchable hash. Within a vault it sits inside two encryption layers. For Phase 4, per-exchange salting stops precomputed tables across exchanges, but a paired partner holding one bundle can still brute-force small spaces like phone numbers against that bundle's salt. That's why bundles carry the minimum necessary, and pairing requires real trust.
 5. **Vault size is visible** (ciphertext length ≈ database size).
 6. **A key holder can forge a fully consistent history** by rebuilding every record and hash. The chain detects partial tampering and corruption. Detecting a full rewrite needs the history fingerprint recorded elsewhere earlier; every tip export prints it for that reason.
 7. **No rollback protection.** An older backup file opens fine. That's by design for backups, but it means "latest" is not provable.
 8. **Same-origin storage.** IndexedDB is per browser origin. Opening the app via `file://` vs `http://localhost:8080` gives two separate vaults; some browsers treat every `file://` page as its own origin or clear it. Backups are the source of truth.
+
+## Phase 4 readiness: per-exchange salts and one-way matching
+
+The charter's federation design (peer pairing, signed bundles **salted per exchange**, one-way confirmation) needs **no schema change**:
+
+- Each entity/observation already stores `derivative_hash = SHA-256(network_salt ‖ 0x00 ‖ kind:normalized)`, computed at save time.
+- A bundle value will be `HMAC-SHA-256(key = fresh random exchange_salt, msg = derivative_hash)`, with `exchange_salt` carried inside the signed bundle. The importer computes the same HMAC over its own stored hashes and compares locally. No raw identifier is needed on either side, and a precomputed table of hashes is useless for the next exchange.
+- One-way confirmation is a protocol property, not a storage one: the import path will simply have no reply channel. Results are written only to the importer's own activity log.
+- Org signing keys (Ed25519, `crypto_sign`) and a trusted-peers list will live in new `meta`/table rows added by a future migration (`0002_…`), wrapped by the vault key like everything else.
+
+Phase 1 indicators store the network-salted hash itself. They are never exported, and the HMAC layer is applied at bundle time.
 
 ## Tests
 
