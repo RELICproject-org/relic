@@ -45,7 +45,7 @@
       A.SQL = SQL;
       var ids = R.packs.loaded();
       A.pack = R.packs.resolve(ids.length ? ids[0] : null);
-      if (!R.storage.available()) throw new Error('This browser has no local storage available.');
+
       return renderUnlock();
     }).catch(function (e) {
       if (status) status.textContent = 'RELIC could not start: ' + (e && e.message ? e.message : e);
@@ -54,8 +54,10 @@
       document.addEventListener(ev, function () { A.lastActivity = Date.now(); }, { passive: true, capture: true });
     });
     setInterval(function () {
-      if (A.vault && Date.now() - A.lastActivity > C.AUTO_LOCK_MS) lock('Locked automatically after 15 minutes without activity.');
+      if (A.vault && Date.now() - A.lastActivity > C.AUTO_LOCK_MS) lock('Locked automatically after 15 minutes without activity.', true);
     }, 15000);
+    // Warn before closing the tab if changes haven't reached the vault file yet.
+    root.addEventListener('beforeunload', function (e) { if (hasUnsaved()) { e.preventDefault(); e.returnValue = ''; } });
     document.addEventListener('keydown', function (e) {
       // "q" opens Quick Capture from anywhere (when not typing in a field and no dialog is open).
       if (!A.vault || e.ctrlKey || e.metaKey || e.altKey || e.key !== 'q') return;
@@ -68,17 +70,23 @@
   // ---------------------------------------------------------------- unlock / create
   function appRoot() { return D.clear(document.getElementById('app')); }
   function wait() { return new Promise(function (r) { setTimeout(r, 40); }); } // let "working…" paint before Argon2id blocks
+  function isAbort(e) { return e && (e.name === 'AbortError'); }
 
-  function renderUnlock(message) {
-    return R.storage.load().then(function (stored) {
+  // opts.create: show the create form even if this browser already holds a vault (for a new vault FILE).
+  function renderUnlock(message, opts) {
+    opts = opts || {};
+    return R.storage.browser.load().catch(function () { return null; }).then(function (stored) {
       var app = appRoot();
       var box = h('div', { class: 'unlock' },
         h('img', { class: 'mark', src: 'assets/relic-mark.svg', alt: '' }),
         h('h1', { class: 'wordmark' }, 'RELIC'),
         h('p', { class: 'expansion' }, 'Referred, Encrypted & Localized Intelligence Casefiles'));
       if (message) box.appendChild(h('p', { class: 'notice', role: 'status' }, message));
-      box.appendChild(stored ? unlockForm(stored) : createForm());
-      box.appendChild(h('p', { class: 'small muted', style: null }, 'Everything stays on this computer. RELIC makes no network connections.'));
+      if (stored && !opts.create) box.appendChild(unlockForm(stored));
+      else box.appendChild(createForm({ browserTaken: !!stored }));
+      if (opts.create && stored) box.appendChild(h('p', null, h('button', { class: 'linkbtn', type: 'button', onclick: function () { renderUnlock(); } }, '← Back to unlocking the vault in this browser')));
+      box.appendChild(otherWays(!!stored));
+      box.appendChild(h('p', { class: 'small muted' }, 'Everything stays on this computer (or your USB stick). RELIC makes no network connections. Version ' + C.APP_VERSION + '.'));
       app.appendChild(h('main', { id: 'main' }, box));
       var first = app.querySelector('input'); if (first) first.focus();
     });
@@ -88,91 +96,222 @@
     var pass = h('input', { type: 'password', autocomplete: 'off', required: true });
     var err = h('p', { class: 'error', role: 'alert' });
     var btn = h('button', { class: 'btn primary', type: 'submit' }, 'Unlock');
-    var form = h('form', { class: 'panel', onsubmit: function (e) {
+    return h('form', { class: 'panel', onsubmit: function (e) {
       e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'Unlocking…';
       wait().then(function () {
-        return R.vault.open({ SQL: A.SQL, adapter: R.storage, pack: A.pack, passphrase: pass.value, fileBytes: stored });
-      }).then(function (v) { pass.value = ''; enter(v); })
+        return R.vault.open({ SQL: A.SQL, adapter: R.storage.browser, pack: A.pack, passphrase: pass.value, fileBytes: stored });
+      }).then(function (v) { pass.value = ''; enter(v, R.storage.browser); })
         .catch(function (e2) { err.textContent = e2.message; btn.disabled = false; btn.textContent = 'Unlock'; pass.select(); });
     } },
       h('span', { class: 'bar-rule' }),
-      h('h2', null, 'Unlock your vault'),
-      D.field('Passphrase', pass),
-      err,
-      h('div', { class: 'form-actions' },
-        h('button', { class: 'linkbtn', type: 'button', onclick: function () { restoreFlow(true); } }, 'Open a backup file instead'),
-        h('span', { class: 'spacer' }), btn));
-    return form;
+      h('h2', null, 'Unlock the vault in this browser'),
+      D.field('Passphrase', pass), err,
+      h('div', { class: 'form-actions' }, btn));
   }
 
-  function createForm() {
+  function radio(name, value, checked, label, hint, disabled) {
+    var r = h('input', { type: 'radio', name: name, value: value, checked: checked, disabled: disabled });
+    return { input: r, el: h('label', { class: 'check' + (disabled ? ' muted' : '') }, r, h('span', null, h('strong', null, label), h('br'), h('span', { class: 'small muted' }, hint))) };
+  }
+
+  function createForm(opts) {
+    opts = opts || {};
+    var fileOk = R.storage.fileSupported();
     var name = h('input', { type: 'text', autocomplete: 'name', required: true });
     var org = h('input', { type: 'text', autocomplete: 'organization', value: A.pack.org_name || '' });
     var p1 = h('input', { type: 'password', autocomplete: 'off', required: true, minlength: C.MIN_PASSPHRASE_LENGTH });
     var p2 = h('input', { type: 'password', autocomplete: 'off', required: true });
+    var inBrowser = radio('where', 'browser', !opts.browserTaken, 'In this browser',
+      opts.browserTaken ? 'This browser already holds a vault. Unlock that one, or choose a file instead.' : 'Simplest. Kept on this computer, inside this browser.', opts.browserTaken);
+    var inFile = radio('where', 'file', !!opts.browserTaken && fileOk, 'In a file I choose, e.g. on a USB stick',
+      fileOk ? 'Saves to that file automatically after every change and leaves nothing in the browser. Take it anywhere.' : 'Needs Chrome, Edge or Brave. In this browser, use "Open a file without leaving a trace" instead.', !fileOk);
     var ack = D.checkbox('I understand there is no passphrase reset. If I forget it, this vault cannot be opened by anyone, including me.', false, { required: true });
     var err = h('p', { class: 'error', role: 'alert' });
     var btn = h('button', { class: 'btn primary', type: 'submit' }, 'Create vault');
+    function reset() { btn.disabled = false; btn.textContent = 'Create vault'; }
     return h('form', { class: 'panel', onsubmit: function (e) {
       e.preventDefault(); err.textContent = '';
       if (p1.value !== p2.value) { err.textContent = 'The two passphrases don\'t match.'; p2.focus(); return; }
-      btn.disabled = true; btn.textContent = 'Creating… (a few seconds)';
-      wait().then(function () {
-        return R.vault.create({ SQL: A.SQL, adapter: R.storage, pack: A.pack, passphrase: p1.value, display_name: name.value, org_name: org.value });
-      }).then(function (v) { p1.value = p2.value = ''; R.storage.requestPersistence(); enter(v); D.toast('Vault created. Download an encrypted backup from Settings once you have added some cases.'); })
-        .catch(function (e2) { err.textContent = e2.message; btn.disabled = false; btn.textContent = 'Create vault'; });
+      if (!inBrowser.input.checked && !inFile.input.checked) { err.textContent = 'Choose where to keep the vault.'; return; }
+      btn.disabled = true;
+      var useFile = inFile.input.checked;
+      // The file picker must open straight from this click, before the slow passphrase work.
+      (useFile ? R.storage.pickNewFile().then(function (handle) { return R.storage.fileAdapter(handle); }) : Promise.resolve(R.storage.browser))
+        .then(function (adapter) {
+          btn.textContent = 'Creating… (a few seconds)';
+          return wait().then(function () {
+            return R.vault.create({ SQL: A.SQL, adapter: adapter, pack: A.pack, passphrase: p1.value, display_name: name.value, org_name: org.value });
+          }).then(function (v) {
+            p1.value = p2.value = '';
+            if (adapter.kind === 'browser') R.storage.browser.requestPersistence();
+            enter(v, adapter);
+            D.toast(adapter.kind === 'file' ? 'Vault created in ' + adapter.label + '. It saves automatically.' : 'Vault created. Download an encrypted backup from Settings once you have added some cases.');
+          });
+        })
+        .catch(function (e2) { if (!isAbort(e2)) err.textContent = e2.message; reset(); });
     } },
       h('span', { class: 'bar-rule' }),
       h('h2', null, 'Create your vault'),
-      h('p', { class: 'small muted' }, 'Your vault is an encrypted file kept in this browser. Only your passphrase opens it.'),
+      h('p', { class: 'small muted' }, 'Your vault is one encrypted file. Only your passphrase opens it.'),
       D.field('Your name or initials', name, 'Shown as "noted by" on everything you log.'),
       D.field('Organization (optional)', org, 'Appears in the footer of exported tips.'),
       D.field('Passphrase', p1, 'At least ' + C.MIN_PASSPHRASE_LENGTH + ' characters. Four or five unrelated words work well, e.g. "lantern otter maple ninety".'),
       D.field('Type it again', p2),
+      h('fieldset', { class: 'where' }, h('legend', { class: 'label' }, 'Where should RELIC keep this vault?'), inBrowser.el, inFile.el),
       ack.el, err,
-      h('div', { class: 'form-actions' },
-        h('button', { class: 'linkbtn', type: 'button', onclick: function () { restoreFlow(false); } }, 'Restore from a backup file'),
-        h('span', { class: 'spacer' }), btn));
+      h('div', { class: 'form-actions' }, btn));
   }
 
-  // Open a .relic backup file. Replaces the vault stored in this browser, after confirmation.
-  function restoreFlow(hasExisting) {
+  function otherWays(hasBrowserVault) {
+    var fileOk = R.storage.fileSupported();
+    function way(btn, hint) { return h('li', null, btn, h('span', { class: 'small muted' }, hint)); }
+    return h('section', { class: 'panel other-ways', 'aria-labelledby': 'ow-h' },
+      h('h2', { id: 'ow-h' }, hasBrowserVault ? 'Other ways to open' : 'Already have a vault file?'),
+      h('ul', { class: 'ways' },
+        fileOk ? way(h('button', { class: 'btn', type: 'button', onclick: openVaultFileFlow }, 'Open a vault file'),
+          'Keeps working in that file, e.g. on a USB stick. Saves automatically. Leaves nothing in this browser.') : null,
+        (fileOk && hasBrowserVault) ? way(h('button', { class: 'btn ghost', type: 'button', onclick: function () { renderUnlock(null, { create: true }); } }, 'Create a new vault file'),
+          'Start a separate vault saved in a file of your choice.') : null,
+        way(h('button', { class: 'btn ghost', type: 'button', onclick: openNoTraceFlow }, 'Open a file without leaving a trace'),
+          'Works in any browser. Changes stay in memory until you click "Save vault file".'),
+        way(h('button', { class: 'btn ghost', type: 'button', onclick: function () { restoreFlow(hasBrowserVault); } }, 'Restore a backup into this browser'),
+          'Copies a backup into this browser' + (hasBrowserVault ? ', replacing the vault stored here.' : '.'))),
+      fileOk ? null : h('p', { class: 'small muted' }, 'Saving straight to a file (e.g. on a USB stick) needs Chrome, Edge or Brave.'));
+  }
+
+  // Ask the user to pick a .relic file with the ordinary file chooser (works in every browser).
+  function pickBytes(cb) {
     var input = h('input', { type: 'file', accept: '.relic,application/octet-stream', class: 'visually-hidden' });
     input.addEventListener('change', function () {
       var file = input.files && input.files[0]; if (!file) return;
-      file.arrayBuffer().then(function (buf) {
-        var bytes = new Uint8Array(buf);
-        D.modal(function (close) {
-          var pass = h('input', { type: 'password', autocomplete: 'off', required: true, autofocus: true });
-          var err = h('p', { class: 'error', role: 'alert' });
-          var btn = h('button', { class: 'btn primary', type: 'submit' }, 'Open backup');
-          return h('form', { onsubmit: function (e) {
-            e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'Opening…';
-            wait().then(function () {
-              return R.vault.open({ SQL: A.SQL, adapter: R.storage, pack: A.pack, passphrase: pass.value, fileBytes: bytes });
-            }).then(function (v) { pass.value = ''; close(); enter(v); D.toast('Backup opened and stored in this browser.'); })
-              .catch(function (e2) { err.textContent = e2.message; btn.disabled = false; btn.textContent = 'Open backup'; });
-          } },
-            h('h2', { id: 'dlg-title' }, 'Open backup file'),
-            h('p', { class: 'small' }, file.name),
-            hasExisting ? h('p', { class: 'notice amber' }, 'This replaces the vault currently stored in this browser. If that vault has anything you haven\'t backed up, cancel and back it up first.') : null,
-            D.field('Passphrase for this backup', pass), err,
-            h('div', { class: 'form-actions' }, h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Cancel'), btn));
-        });
-      });
+      file.arrayBuffer().then(function (buf) { cb(file, new Uint8Array(buf)); });
     });
     document.body.appendChild(input); input.click();
     setTimeout(function () { if (input.parentNode) input.parentNode.removeChild(input); }, 60000);
   }
 
-  function enter(v) {
-    A.vault = v; A.view = 'cases'; A.caseId = null; A.revealed = {}; A.lastActivity = Date.now();
+  // One passphrase dialog for every way of opening a vault file.
+  function openWithPassphrase(o) {
+    D.modal(function (close) {
+      var pass = h('input', { type: 'password', autocomplete: 'off', required: true, autofocus: true });
+      var err = h('p', { class: 'error', role: 'alert' });
+      var btn = h('button', { class: 'btn primary', type: 'submit' }, 'Open');
+      return h('form', { onsubmit: function (e) {
+        e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'Opening…';
+        // beforeOpen (asking to save to the file) must run straight from this click.
+        Promise.resolve(o.beforeOpen ? o.beforeOpen() : null).then(wait).then(function () {
+          return o.bytes ? o.bytes : o.adapter.load();
+        }).then(function (bytes) {
+          if (!bytes) throw new Error('That file is empty. Is it the right file?');
+          return R.vault.open({ SQL: A.SQL, adapter: o.adapter, pack: A.pack, passphrase: pass.value, fileBytes: bytes });
+        }).then(function (v) {
+          pass.value = ''; close();
+          if (o.adapter.markClean) o.adapter.markClean(); // opening is not an unsaved change
+          enter(v, o.adapter); D.toast(o.done);
+        }).catch(function (e2) { err.textContent = e2.message; btn.disabled = false; btn.textContent = 'Open'; pass.select(); });
+      } },
+        h('h2', { id: 'dlg-title' }, o.title),
+        h('p', { class: 'small mono' }, o.fileName),
+        o.note ? h('p', { class: 'notice' + (o.amber ? ' amber' : '') + ' small' }, o.note) : null,
+        D.field('Passphrase for this vault', pass), err,
+        h('div', { class: 'form-actions' }, h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Cancel'), btn));
+    });
+  }
+
+  function openVaultFileFlow() {
+    R.storage.pickExistingFile().then(function (handle) {
+      var ad = R.storage.fileAdapter(handle);
+      openWithPassphrase({ title: 'Open vault file', fileName: handle.name, adapter: ad, beforeOpen: ad.ensureWritable,
+        note: 'RELIC will save changes back to this file automatically. Your browser may ask for permission.',
+        done: 'Opened ' + handle.name + '. Changes save to this file automatically.' });
+    }).catch(function (e) { if (!isAbort(e)) D.toast(e.message, 'error'); });
+  }
+
+  function openNoTraceFlow() {
+    pickBytes(function (file, bytes) {
+      openWithPassphrase({ title: 'Open without leaving a trace', fileName: file.name, bytes: bytes, adapter: R.storage.memoryAdapter(file.name),
+        note: 'Nothing will be stored in this browser. Your changes stay in memory until you click "Save vault file", which downloads the updated file. Move it back to your USB stick afterwards.',
+        done: 'Opened. Nothing is stored in this browser: click "Save vault file" to keep changes.' });
+    });
+  }
+
+  function restoreFlow(hasExisting) {
+    pickBytes(function (file, bytes) {
+      openWithPassphrase({ title: 'Restore backup into this browser', fileName: file.name, bytes: bytes, adapter: R.storage.browser, amber: hasExisting,
+        note: hasExisting ? 'This replaces the vault currently stored in this browser. If that vault has anything you haven\'t backed up, cancel and back it up first.' : 'The vault will be copied into this browser.',
+        done: 'Backup restored into this browser.' });
+    });
+  }
+
+  function enter(v, adapter) {
+    A.vault = v; A.adapter = adapter; A.view = 'cases'; A.caseId = null; A.revealed = {}; A.lastActivity = Date.now();
+    v.onSaveState(function () { renderSaveStatus(); });
+    if (adapter.kind === 'memory') adapter.onchange = renderSaveStatus;
     renderShell();
   }
 
-  function lock(message) {
+  // ---------------------------------------------------------------- saving status (file / memory modes)
+  function hasUnsaved() {
+    if (!A.vault) return false;
+    return !!A.vault.saveState().error || !!(A.adapter && A.adapter.kind === 'memory' && A.adapter.dirty);
+  }
+  function saveMemoryFile() {
+    var ad = A.adapter;
+    if (!ad || ad.kind !== 'memory' || !ad.latest) return false;
+    D.download(ad.label, ad.latest);
+    ad.markClean();
+    return true;
+  }
+  A.saveMemoryFile = saveMemoryFile;
+  function saveNow() {
+    A.vault.saveNow().then(function () { D.toast('Saved.'); }).catch(function (e) { D.toast(e.message, 'error'); });
+  }
+  A.saveNow = saveNow;
+
+  function renderSaveStatus() {
+    var bar = document.getElementById('save-status');
+    if (!bar || !A.vault) return;
+    D.clear(bar); bar.hidden = true; bar.className = 'save-status';
+    var st = A.vault.saveState();
+    if (st.error) {
+      bar.hidden = false; bar.className = 'save-status error'; bar.setAttribute('role', 'alert');
+      D.append(bar, h('div', { class: 'wrap' }, h('span', null, st.error), h('button', { class: 'btn small', type: 'button', onclick: saveNow }, 'Save now')));
+    } else if (A.adapter && A.adapter.kind === 'memory' && A.adapter.dirty) {
+      bar.hidden = false; bar.className = 'save-status amber'; bar.setAttribute('role', 'status');
+      D.append(bar, h('div', { class: 'wrap' }, h('span', null, 'Changes are only in memory. Save the vault file to keep them (nothing is stored in this browser).'),
+        h('button', { class: 'btn small', type: 'button', onclick: function () { saveMemoryFile(); D.toast('Saved ' + A.adapter.label + ' to your downloads. Move it back to your USB stick.'); } }, 'Save vault file')));
+    }
+  }
+
+  function lock(message, auto) {
+    if (!A.vault) return;
+    if (hasUnsaved()) {
+      if (auto) {
+        if (saveMemoryFile()) message = (message || 'Vault locked.') + ' Your unsaved changes were downloaded as ' + A.adapter.label + '.';
+        else message = (message || 'Vault locked.') + ' The last changes could not be saved: ' + A.vault.saveState().error;
+      } else return confirmUnsavedLock(message);
+    }
+    doLock(message);
+  }
+  function confirmUnsavedLock(message) {
+    var memory = A.adapter && A.adapter.kind === 'memory';
+    D.modal(function (close) {
+      return h('div', { class: 'dlg' },
+        h('h2', { id: 'dlg-title' }, 'Unsaved changes'),
+        h('p', null, memory ? 'Some changes haven\'t been saved to a file yet. If you lock now without saving, they are lost.' : 'The last save failed: ' + A.vault.saveState().error),
+        h('div', { class: 'form-actions' },
+          h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Cancel'),
+          h('button', { class: 'btn danger', type: 'button', onclick: function () { close(); doLock(message); } }, 'Lock without saving'),
+          memory
+            ? h('button', { class: 'btn primary', type: 'button', autofocus: true, onclick: function () { saveMemoryFile(); close(); doLock((message || 'Vault locked.') + ' The vault file was saved to your downloads.'); } }, 'Save file, then lock')
+            : h('button', { class: 'btn primary', type: 'button', autofocus: true, onclick: function () {
+              A.vault.saveNow().then(function () { close(); doLock(message); }).catch(function (e) { D.toast(e.message, 'error'); });
+            } }, 'Try saving again')));
+    });
+  }
+  function doLock(message) {
     D.closeAllModals();
-    var v = A.vault; A.vault = null; A.revealed = {};
+    var v = A.vault; A.vault = null; A.adapter = null; A.revealed = {};
     appRoot(); // remove all case content from the page immediately
     (v ? v.lock() : Promise.resolve()).then(function () { return renderUnlock(message || 'Vault locked.'); });
   }
@@ -184,6 +323,14 @@
       onclick: function () { go(view); } }, label);
   }
 
+  function whereLabel() {
+    var a = A.adapter || {};
+    if (a.kind === 'file') return 'Vault file: ' + a.label + ' (saves automatically)';
+    if (a.kind === 'memory') return 'Opened from ' + a.label + ' (no trace: save before closing)';
+    return 'Vault: in this browser';
+  }
+  A.whereLabel = whereLabel;
+
   function renderShell() {
     var app = appRoot();
     app.appendChild(h('header', { class: 'topbar' }, h('div', { class: 'wrap' },
@@ -194,9 +341,11 @@
         h('button', { class: 'btn accent', type: 'button', title: 'Quick Capture (press Q)',
           onclick: function () { R.forms.quickCapture({ caseId: A.view === 'case' ? A.caseId : null }); } }, '+ Quick Capture ', h('span', { class: 'kbd', 'aria-hidden': 'true' }, 'Q')),
         h('button', { class: 'btn ghost', type: 'button', onclick: function () { lock(); } }, 'Lock')))));
+    app.appendChild(h('div', { id: 'save-status', class: 'save-status', hidden: true }));
     app.appendChild(h('main', { id: 'main', tabindex: '-1' }, h('div', { class: 'wrap', id: 'view' })));
     app.appendChild(h('footer', { class: 'foot' }, h('div', { class: 'wrap' },
-      'Pack: ' + A.pack.name + ' · Encrypted in this browser · No network · Locks after 15 min idle · Logged in as ' + A.vault.settings().display_name)));
+      whereLabel() + ' · Pack: ' + A.pack.name + ' · No network · Locks after 15 min idle · Logged in as ' + A.vault.settings().display_name + ' · v' + C.APP_VERSION)));
+    renderSaveStatus();
     renderView();
   }
 
@@ -399,12 +548,22 @@
       D.field('Organization', org, 'Used in the footer of exported tips.'), err,
       h('div', { class: 'form-actions' }, h('button', { class: 'btn primary', type: 'submit' }, 'Save'))));
 
-    grid.appendChild(h('section', { class: 'panel' }, h('h2', null, 'Backup'),
-      h('p', { class: 'small' }, 'Your vault lives in this browser. Clearing browser data, or a different browser, means it is gone, so keep encrypted backups. The backup file is unreadable without your passphrase.'),
-      h('button', { class: 'btn primary', type: 'button', onclick: function () {
-        v.backupFile().then(function (bytes) { D.download('relic-vault-' + X.fmtDate(Date.now()) + '.relic', bytes); D.toast('Encrypted backup downloaded.'); });
-      } }, 'Download encrypted backup'),
-      h('p', { class: 'small muted' }, 'For an air-gapped (Off Record) machine, carry this file by USB and use "Open a backup file" on the unlock screen.')));
+    var kind = (A.adapter || {}).kind, ss = v.saveState();
+    var whereText = {
+      browser: 'Your vault lives in this browser on this computer. Clearing browser data, or switching browsers, loses it, so keep encrypted backups.',
+      file: 'Your vault lives in the file "' + A.adapter.label + '" (for example on your USB stick). Every change is saved there automatically, and nothing is kept in this browser. Keep a second copy somewhere safe too: USB sticks get lost and break.',
+      memory: 'You opened "' + A.adapter.label + '" without leaving a trace. Nothing is stored in this browser, so changes are only kept when you click "Save vault file". That downloads the updated file; move it back to your USB stick.'
+    }[kind] || '';
+    grid.appendChild(h('section', { class: 'panel' }, h('h2', null, 'Where your vault is saved'),
+      h('p', { class: 'small' }, whereText),
+      ss.error ? h('p', { class: 'notice amber small', role: 'alert' }, ss.error) : null,
+      h('div', { class: 'actions' },
+        kind === 'memory' ? h('button', { class: 'btn primary', type: 'button', onclick: function () { if (saveMemoryFile()) D.toast('Saved ' + A.adapter.label + ' to your downloads.'); else D.toast('Nothing new to save.'); } }, 'Save vault file') : null,
+        ss.error ? h('button', { class: 'btn primary', type: 'button', onclick: saveNow }, 'Save now') : null,
+        h('button', { class: kind === 'memory' ? 'btn' : 'btn primary', type: 'button', onclick: function () {
+          v.backupFile().then(function (bytes) { D.download('relic-vault-' + X.fmtDate(Date.now()) + '.relic', bytes); D.toast('Encrypted backup downloaded.'); });
+        } }, 'Download encrypted backup')),
+      h('p', { class: 'small muted' }, 'A backup is unreadable without your passphrase. For an air-gapped (Off Record) machine, carry it by USB and use "Open a vault file" or "Open a file without leaving a trace" on the unlock screen.')));
 
     grid.appendChild(h('section', { class: 'panel' }, h('h2', null, 'Classified'),
       h('p', { class: 'small' }, v.isClassifiedUnlocked() ? 'Classified fields are unlocked for this session. Each item you reveal is still logged.' : 'Classified fields are locked. Revealing one asks for your passphrase again, and is logged.'),

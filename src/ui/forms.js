@@ -5,6 +5,13 @@
   function A() { return R.app; }
   function V() { return R.app.vault; }
 
+  // Success messages must not claim "saved" when the save to the vault file failed (e.g. USB unplugged).
+  function toastSaved(msg) {
+    var st = V().saveState();
+    if (st.error) D.toast('Logged in RELIC, but NOT yet saved to ' + st.where + '. See the red warning at the top.', 'error');
+    else D.toast(msg);
+  }
+
   function actions(close, submitLabel) {
     return h('div', { class: 'form-actions' },
       h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Cancel'),
@@ -64,7 +71,7 @@
       var err = h('p', { class: 'error', role: 'alert' });
       return h('form', { onsubmit: guard(err, function () {
         return V().createCase({ title: title.value, classification_tag: tag.value }).then(function (id) {
-          close(); D.toast('Case created.');
+          close(); toastSaved('Case created.');
           if (opts.then) opts.then(id); else A().go('case', id);
         });
       }) }, h('h2', { id: 'dlg-title' }, 'New case'),
@@ -86,7 +93,7 @@
       return h('form', { onsubmit: guard(err, function () {
         if (!value.value.trim()) throw new Error('Enter a value.');
         return resolveEntity(caseId, type.value, value.value, { notes: notes.value, classified: cls.input.checked }).then(function (id) {
-          if (!id) return; close(); D.toast('Entity saved.'); A().tab = 'entities'; A().refresh();
+          if (!id) return; close(); toastSaved('Entity saved.'); A().tab = 'entities'; A().refresh();
         });
       }) }, h('h2', { id: 'dlg-title' }, 'Add entity'),
         h('div', { class: 'row two' }, D.field('Value', value, 'Phone, name, address, username…'), D.field('Type', type)),
@@ -176,7 +183,7 @@
             content_text: text.value, classified: cls.input.checked, supersedes: correcting ? correcting.record_id : null });
         }).then(function (obsId) {
           if (!obsId) return;
-          close(); D.toast(correcting ? 'Correction saved. The original is kept and marked replaced.' : 'Saved · time-stamped now');
+          close(); toastSaved(correcting ? 'Correction saved. The original is kept and marked replaced.' : 'Saved · time-stamped now');
           if (A().view === 'case' && A().caseId === caseId) { A().tab = 'observations'; A().refresh(); } else A().go('case', caseId);
         });
       }) },
@@ -211,7 +218,7 @@
       var err = h('p', { class: 'error', role: 'alert' });
       return h('form', { onsubmit: guard(err, function () {
         return V().addRelationship(caseId, { from_entity_id: from.value, to_entity_id: to.value, relation_type: rel.value, confidence: conf.value, supporting_observation_id: obs.value })
-          .then(function () { close(); D.toast('Link saved.'); A().tab = 'relationships'; A().refresh(); });
+          .then(function () { close(); toastSaved('Link saved.'); A().tab = 'relationships'; A().refresh(); });
       }) }, h('h2', { id: 'dlg-title' }, 'Link two entities'),
         D.field('This', from), D.field('…', rel), D.field('…this', to),
         h('div', { class: 'row two' }, D.field('How sure?', conf), D.field('Based on which observation?', obs)),
@@ -255,7 +262,7 @@
         if (k === 'grid_ref') { input.lat = current.lat.value; input.lng = current.lng.value; }
         else if (k === 'ad_fingerprint') { if (!current.obs) throw new Error('Nothing to fingerprint yet.'); input.observation_id = current.obs.value; }
         else { if (!current.ent) throw new Error('Nothing to hash yet.'); input.entity_id = current.ent.value; }
-        return V().addIndicator(caseId, input).then(function () { close(); D.toast('Indicator created.'); A().tab = 'indicators'; A().refresh(); });
+        return V().addIndicator(caseId, input).then(function () { close(); toastSaved('Indicator created.'); A().tab = 'indicators'; A().refresh(); });
       }) }, h('h2', { id: 'dlg-title' }, 'Create indicator'),
         h('p', { class: 'small muted' }, 'A shareable one-way fingerprint for future cross-organization matching. Made deliberately, one at a time.'),
         D.field('Kind', kind), holder, err, actions(close, 'Create'));

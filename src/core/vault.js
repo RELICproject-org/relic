@@ -80,9 +80,16 @@
       rc.memzero(bytes);
       var file = rc.packVaultFile(s.salt, s.wrappedVK, sealed);
       s.lastFile = file;
-      s.saveChain = s.saveChain.then(function () { return s.adapter.save(file); });
-      return s.saveChain;
+      // Saves run one after another. A failed save (e.g. USB stick unplugged) must not block later
+      // saves, and must not make the action that triggered it look failed: the change is already in
+      // memory. So failures are recorded and reported via onSaveState, and the next save retries
+      // with the newest file (which contains everything).
+      var attempt = s.saveChain.catch(function () {}).then(function () { return s.adapter.save(file); });
+      s.saveChain = attempt;
+      return attempt.then(function () { s.saveError = null; notifySave(); },
+        function (e) { s.saveError = e; notifySave(); });
     }
+    function notifySave() { if (s.onSave) { try { s.onSave({ error: s.saveError ? s.saveError.message : null }); } catch (e) { /* UI callback errors must not break saving */ } } }
 
     // ---- activity log (its own chain, encrypted with the vault key) ----
     function audit(event, details) {
@@ -387,12 +394,17 @@
       return persist().then(function () { return s.lastFile; });
     };
 
+    // Save status, and a manual retry ("Save now") for when a save failed.
+    self.saveState = function () { return { error: s.saveError ? s.saveError.message : null, where: s.adapter.label || '', kind: s.adapter.kind || 'custom' }; };
+    self.onSaveState = function (fn) { s.onSave = fn; };
+    self.saveNow = function () { live(); return persist().then(function () { if (s.saveError) throw s.saveError; }); };
+
     self.changePassphrase = function () { throw RelicError('Changing your passphrase is not available yet (planned).'); };
 
     // Wipe keys from memory and close the database. Best effort: see docs/CRYPTO.md for JavaScript's limits.
     self.lock = function () {
-      if (s.locked) return s.saveChain;
-      var done = s.saveChain;
+      if (s.locked) return s.saveChain.catch(function () {});
+      var done = s.saveChain.catch(function () {}); // lock even if the last save failed
       rc.memzero(s.vaultKey); if (s.rPriv) rc.memzero(s.rPriv);
       s.cases.forEach(function (c) { rc.memzero(c.key); });
       try { s.db.close(); } catch (e) { /* already closed */ }
@@ -437,7 +449,7 @@
   function baseState(opts) {
     if (!opts.SQL || !opts.adapter || !opts.pack) throw RelicError('Vault needs SQL, adapter and pack.');
     return { SQL: opts.SQL, adapter: opts.adapter, pack: opts.pack, now: opts.now || Date.now,
-      saveChain: Promise.resolve(), locked: false, rPriv: null, lastFile: null };
+      saveChain: Promise.resolve(), locked: false, rPriv: null, lastFile: null, saveError: null, onSave: null };
   }
 
   // Create a brand-new vault. Two Argon2id derivations (vault + Classified tier), so this takes ~1 second.

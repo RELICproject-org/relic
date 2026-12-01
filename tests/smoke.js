@@ -311,6 +311,42 @@ function testClock(start) { let t = start; const f = () => t; f.advance = (ms) =
   await vault.lock();
 
   // ------------------------------------------------------------------
+  heading('Saving to a file that goes away (USB stick unplugged)');
+  await check('If a save fails, nothing is lost: the change stays open, the problem is reported, and "Save now" recovers', async () => {
+    const usbFile = path.join(TMP, 'usb.relic');
+    let unplugged = false;
+    const usb = {
+      kind: 'file', label: 'usb.relic',
+      save: async (bytes) => { if (unplugged) { const e = new Error('Couldn\'t save to usb.relic. Is the USB stick still connected?'); throw e; } fs.writeFileSync(usbFile, bytes); }
+    };
+    const v = await V.create({ SQL, adapter: usb, pack, passphrase: PASS, display_name: 'Maria' });
+    const states = [];
+    v.onSaveState(s => states.push(s.error));
+    const cid = await v.createCase({ title: 'USB case' });
+    unplugged = true;
+    const ent = await v.addEntity(cid, { entity_type: 'business', value: 'Unplugged Spa' }); // must NOT throw
+    await v.addObservation(cid, { entity_id: ent, source_type: 'tip', source_url_or_location: 'call', content_text: 'Logged while unplugged' });
+    assert(v.saveState().error && /USB stick/.test(v.saveState().error), 'save error should be reported');
+    assert(v.getCase(cid).observations.length === 1, 'the change must still be in memory');
+    await assertRejects(() => v.saveNow(), /USB stick/);
+    unplugged = false;
+    await v.saveNow();
+    assert(v.saveState().error === null && states[states.length - 1] === null, 'error should clear after a good save');
+    await v.lock();
+    const back = await V.open({ SQL, adapter: usb, pack, passphrase: PASS, fileBytes: new Uint8Array(fs.readFileSync(usbFile)) });
+    assert(back.getCase(cid).observations[0].content_text === 'Logged while unplugged', 'reopened file should contain the change');
+    await back.lock();
+  });
+  await check('Locking still works even when the last save failed', async () => {
+    const v = await V.create({ SQL, adapter: { kind: 'file', label: 'x', save: async () => { throw new Error('gone'); } }, pack, passphrase: PASS, display_name: 'M' });
+    await v.lock();
+    assert(v.isLocked());
+  });
+  await check('The app version in the code matches package.json', () => {
+    assert(C.APP_VERSION === require('../package.json').version, C.APP_VERSION + ' vs ' + require('../package.json').version);
+  });
+
+  // ------------------------------------------------------------------
   heading('Offline and privacy rules (hardening scan)');
   const report = hardening.scan(ROOT);
   for (const item of report) {

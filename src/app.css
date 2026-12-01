@@ -37,6 +37,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .muted { color: var(--muted); }
 .small { font-size: .85rem; }
 .tag { font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+/* The hidden attribute must always win over display rules like .field { display: grid } */
+[hidden] { display: none !important; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: 1rem; top: -4rem; background: var(--fg); color: var(--bg); padding: .5rem .8rem; z-index: 50; font-family: var(--mono); font-size: .85rem; }
 .skip:focus { top: .5rem; }
@@ -167,3 +169,20 @@ dialog h2::before { content: ""; width: 1.2rem; height: 4px; background: var(--a
 
 /* Busy overlay while the passphrase is being strengthened */
 .busy { font-family: var(--mono); font-size: .85rem; color: var(--muted); }
+
+/* Unlock screen: other ways to open, and where-to-keep choice */
+.other-ways { margin-top: 1rem; }
+.other-ways h2 { font-size: 1rem; }
+.ways { list-style: none; margin: 0; padding: 0; display: grid; gap: .85rem; }
+.ways li { display: grid; gap: .3rem; justify-items: start; }
+fieldset.where { border: 1px solid var(--line); border-radius: 4px; padding: .75rem .9rem .3rem; margin: 0 0 1rem; }
+fieldset.where legend { font-weight: 600; font-size: .88rem; padding: 0 .3rem; }
+fieldset.where .check { margin-bottom: .75rem; }
+
+/* Save-status banner (file and no-trace modes) */
+.save-status { border-bottom: 1px solid var(--line); font-size: .9rem; }
+.save-status .wrap { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-top: .6rem; padding-bottom: .6rem; }
+.save-status.amber { background: var(--amber-bg); color: var(--fg); border-bottom-color: var(--amber); }
+.save-status.error { background: var(--danger); color: #fff; }
+.save-status.error .btn { border-color: #fff; color: #fff; }
+.save-status.error .btn:hover { background: #fff; color: var(--danger); }

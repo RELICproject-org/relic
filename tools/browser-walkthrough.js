@@ -129,7 +129,7 @@ const PASS = 'lantern otter maple ninety';
   });
   await step('lock clears page; unlock restores', async () => {
     await page.getByRole('button', { name: 'Lock', exact: true }).click();
-    await page.getByRole('heading', { name: 'Unlock your vault' }).waitFor();
+    await page.getByRole('heading', { name: 'Unlock the vault in this browser' }).waitFor();
     const txt = await page.locator('body').innerText();
     if (txt.includes('Sunshine')) throw new Error('case text still on page after lock');
     await page.getByLabel('Passphrase').fill('wrong passphrase!!');
@@ -140,7 +140,7 @@ const PASS = 'lantern otter maple ninety';
     await page.getByText('Sunshine Spa — Harbor Blvd').waitFor();
   });
   await step('stored blob in IndexedDB contains no plaintext', async () => {
-    const found = await page.evaluate(() => RELIC.storage.load().then(b => { let s = ''; for (const x of b) s += String.fromCharCode(x); return ['Sunshine', 'Maria', '8135550142', 'Jane'].filter(w => s.includes(w)); }));
+    const found = await page.evaluate(() => RELIC.storage.browser.load().then(b => { let s = ''; for (const x of b) s += String.fromCharCode(x); return ['Sunshine', 'Maria', '8135550142', 'Jane'].filter(w => s.includes(w)); }));
     if (found.length) throw new Error('plaintext in storage: ' + found);
   });
   await step('phone-width layout has no horizontal scroll', async () => {

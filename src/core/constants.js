@@ -4,6 +4,7 @@
 (function (root) {
   'use strict';
   var C = {
+    APP_VERSION: '0.2.0',      // keep in step with package.json (the test checks)
     VAULT_FORMAT_VERSION: 1,
 
     // Argon2id (libsodium crypto_pwhash, ALG_ARGON2ID13). 64 MiB of memory, 4 passes.
