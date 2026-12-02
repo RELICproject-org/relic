@@ -31,22 +31,31 @@
   <main id="main">
     <!-- HERO -->
     <section class="hero wrap" id="top" aria-labelledby="hero-title">
-      <img class="mark" src="assets/relic-mark.svg" alt="RELIC logo mark" width="56" height="56">
-      <p class="wordmark" aria-hidden="true">RELIC</p>
-      <p class="expansion mono">Referred, Encrypted &amp; Localized Intelligence Casefiles</p>
+<div class="hero-text">
+        <img class="mark" src="assets/relic-mark.svg" alt="RELIC logo mark" width="56" height="56">
+        <p class="wordmark" aria-hidden="true">RELIC</p>
+        <p class="expansion mono">Referred, Encrypted &amp; Localized Intelligence Casefiles</p>
 
-      <h1 class="hero-title" id="hero-title" tabindex="0">
-        <span class="redact">Redacted</span> until it <span class="redact">matters.</span>
-      </h1>
-      <p class="hint mono" aria-hidden="true">// hover or tap to declassify</p>
+        <h1 class="hero-title" id="hero-title" tabindex="0">
+          <span class="redact">Redacted</span> until it <span class="redact">matters.</span>
+        </h1>
+        <p class="hint mono" aria-hidden="true">// hover or tap to declassify</p>
 
-      <p class="lede">A local-first, encrypted, organized way for NGO investigators to capture, connect, and refer intelligence. Privacy is the product; law enforcement does the validating.</p>
+        <p class="lede">A local-first, encrypted, organized way for NGO investigators to capture, connect, and refer intelligence. Privacy is the product; law enforcement does the validating.</p>
 
-      <div class="ctas">
-        <a class="btn primary" href="#get">Download RELIC</a>
-        <a class="btn" href="https://github.com/RELICproject-org/relic" rel="noopener">View on GitHub →</a>
-        <a class="btn" href="https://github.com/RELICproject-org/relic/blob/main/docs/CHARTER.md" rel="noopener">Read the charter</a>
+        <div class="ctas">
+          <a class="btn primary" href="#get">Download RELIC</a>
+          <a class="btn" href="https://github.com/RELICproject-org/relic" rel="noopener">View on GitHub →</a>
+          <a class="btn" href="https://github.com/RELICproject-org/relic/blob/main/docs/CHARTER.md" rel="noopener">Read the charter</a>
+        </div>
       </div>
+      <figure class="hero-shot">
+        <div class="frame">
+          <p class="frame-bar mono" aria-hidden="true"><span></span><span></span><span></span>RELIC · runs offline in your browser</p>
+          <img src="assets/hero-case.png" alt="A RELIC case page for a fictional case, Sunshine Spa — Harbor Blvd: each observation shows its age, source and who noted it, with a green History intact line." width="760" height="560">
+        </div>
+        <figcaption class="mono">Fictional example case</figcaption>
+      </figure>
     </section>
 
     <!-- WHAT IT IS -->
@@ -136,6 +145,34 @@
           <span class="tag">[04 / How it works]</span>
           <h2 id="how-h">Your data stays yours.</h2>
         </div>
+        <figure class="flow" aria-labelledby="flow-cap">
+          <div class="zone">
+            <p class="tag">[Your computer]</p>
+            <h3>Everything readable stays here</h3>
+            <ul class="zone-list">
+              <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/></svg><span>Your passphrase unlocks the keys. The keys never leave.</span></li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><rect x="9" y="12" width="6" height="2" class="fill"/><rect x="9" y="16" width="4" height="2" class="fill"/></svg><span>Every case is encrypted before it's saved, in your browser or on your USB stick.</span></li>
+            </ul>
+          </div>
+          <div class="flow-arrow" aria-hidden="true"><span></span></div>
+          <div class="zone">
+            <p class="tag">[Only when you click]</p>
+            <h3>Two things can leave</h3>
+            <ul class="zone-list">
+              <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><strong>An encrypted backup.</strong> Without your passphrase it's noise, safe in a drawer or on a USB stick.</span></li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span><strong>A one-page tip.</strong> Organized and sourced, with sensitive details withheld.</span></li>
+            </ul>
+          </div>
+          <div class="flow-arrow" aria-hidden="true"><span></span></div>
+          <div class="zone zone-le">
+            <p class="tag">[Law enforcement]</p>
+            <h3>Checks it independently</h3>
+            <ul class="zone-list">
+              <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Gets a tip it can scan in 30 seconds, and does the validating.</span></li>
+            </ul>
+          </div>
+          <figcaption id="flow-cap" class="flow-cap"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/></svg><span><strong>No server, no account, no tracking.</strong> Nothing goes anywhere unless you send it.</span></figcaption>
+        </figure>
         <ul class="trust-lines">
           <li><span class="tag">01</span>Nothing centralized to hack.</li>
           <li><span class="tag">02</span>Nothing raw to steal.</li>
