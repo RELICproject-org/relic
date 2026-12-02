@@ -68,3 +68,30 @@ Each tier is a choice, not a ladder everyone must climb. Moving up a tier never 
 - the charter's one-line summary.
 
 **Rule when publishing:** the site must label tiers 2 and 3 as *planned* until they're actually built, as the roadmap already does. It must never present unbuilt features as available.
+
+---
+
+## 3. Tip export: a "Where to re-check" section
+
+**Status:** agreed in principle; small change, not scheduled.
+
+**Why.** RELIC tips are warm leads, not evidence. Law enforcement validates by retracing the volunteer's steps. The one-page tip should therefore work as a route to follow, not just a summary. Today each fact lists its source in small grey text under the fact, which is easy to miss when scanning in 30 seconds.
+
+**Proposed change** (Cover Page only; `src/core/export.js` and its tests):
+- Add a **"Where to re-check"** section to the one-page tip, listing every distinct source once, grouped by type:
+  - online ads and other links, **clickable**;
+  - public registries, named, with the date each was checked;
+  - tips received (how and when);
+  - field notes (place and time).
+- Show each source's **"last seen"** date and age ("today", "3d"), since ads come down quickly and the detective needs to know how stale each trail is.
+- Classified sources stay withheld, as everywhere else in exports.
+- Keep the existing per-fact source lines.
+
+**No data-model or security change needed:** every observation already stores `source_type`, `source_url_or_location` and `captured_at`.
+
+**Wording rule:** keep the "warm lead / law enforcement validates independently" framing. No evidentiary or custody language (the hardening scan enforces this).
+
+**When picked up:**
+- update the tip layout;
+- add tests that the section lists each source once, that links are escaped and clickable, and that Classified sources never appear;
+- regenerate the guide's tip screenshot (`tools/guide-screenshots.js`).
