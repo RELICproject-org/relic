@@ -95,3 +95,40 @@ Each tier is a choice, not a ladder everyone must climb. Moving up a tier never 
 - update the tip layout;
 - add tests that the section lists each source once, that links are escaped and clickable, and that Classified sources never appear;
 - regenerate the guide's tip screenshot (`tools/guide-screenshots.js`).
+
+---
+
+## 4. Nonprofit status and how RELIC describes itself
+
+**Status:** decision pending (charter, section 13: "separate foundation OR fiscal sponsorship … decide after confirming first-wave interest from 2–3 orgs").
+
+**Intent.** RELIC should sit in the same tradition as open-source, public-interest privacy projects such as Tor, Tails, Signal, Meshtastic and GrapheneOS: open code, built in the open, run for the public good rather than profit.
+
+**What those projects are** (verify before citing any of them publicly):
+- **Tor** (The Tor Project) and **Signal** (Signal Foundation) are US 501(c)(3) nonprofits.
+- **Tails** merged into the Tor Project in 2024.
+- **GrapheneOS** is run by a nonprofit foundation registered in Canada.
+- **Meshtastic** is an open-source project; its nonprofit status is unconfirmed.
+
+**Wording rule: "nonprofit" is a legal claim.** Donors, partners and law enforcement read it as "registered charity", so use the wording that matches RELIC's actual status:
+
+| RELIC's status | Public wording |
+|---|---|
+| Not yet incorporated or sponsored | "RELIC is free, open-source software, built in the open and run for the public good, not for profit." |
+| Fiscally sponsored | "RELIC is an open-source project fiscally sponsored by [Sponsor], a 501(c)(3) nonprofit." |
+| Own registered nonprofit | "RELIC is an open-source nonprofit project of [Legal name], a 501(c)(3)." |
+
+Never say "nonprofit" or invite donations before one of the last two is true. If donations are accepted, say plainly whether they're tax-deductible.
+
+**Describe the model, don't name peers.** Public copy (site, README) should not present RELIC as a peer of named projects ("in the ranks of Tor and Signal"). It can read as an endorsement they haven't given, and RELIC should earn trust on its own. Internal documents, like the charter's "What makes RELIC Meshtastic-like", may reference them as inspiration.
+
+**Options when deciding:**
+- **Fiscal sponsorship:** fastest. An established 501(c)(3) holds RELIC as a project and can receive tax-deductible donations for it. Software Freedom Conservancy is one long-standing sponsor of open-source projects; compare several on fees, independence and how they handle sensitive projects.
+- **Own nonprofit:** slower and costlier, with full independence; the route Signal and the Tor Project took.
+
+**When decided, update:**
+- the README opening;
+- the site footer and "What it is" section;
+- `START-HERE.html`;
+- the charter;
+- donation information, if any.
