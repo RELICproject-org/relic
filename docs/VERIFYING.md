@@ -8,6 +8,8 @@ RELIC is a security tool, so a tampered copy is a real risk: someone could pass 
 | `SHA256SUMS.txt` | The zip's **fingerprint** (SHA-256), also published on relicproject.org |
 | `SHA256SUMS.txt.sig` | A **signature** over that fingerprint, made with the RELIC release key |
 
+If a fingerprint or signature doesn't match, don't use the download, and please tell us at support@relicproject.org.
+
 ## 1. Check the fingerprint (everyone)
 
 **Mac (Terminal):**
