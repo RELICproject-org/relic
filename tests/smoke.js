@@ -364,6 +364,21 @@ function testClock(start) { let t = start; const f = () => t; f.advance = (ms) =
     assert(!/jane/i.test(JSON.stringify(shared)) && !/jane/i.test(JSON.stringify(m)), 'Classified value leaked through matching');
     await xv.lock();
   });
+  await check('The network map layout is the same every time, stays inside the frame, and keeps linked items closer', () => {
+    const G = require('../src/core/graph.js');
+    const nodes = Array.from({ length: 12 }, (_, i) => ({ id: 'n' + i }));
+    const edges = [['n0', 'n1'], ['n1', 'n2'], ['n2', 'n0'], ['n3', 'n4'], ['n5', 'n0']].map(([from, to]) => ({ from, to }));
+    const a = G.layout(nodes, edges, { width: 800, height: 520, pad: 40 }), b = G.layout(nodes, edges, { width: 800, height: 520, pad: 40 });
+    assert(JSON.stringify(a) === JSON.stringify(b), 'layout must be deterministic');
+    const pts = Object.values(a);
+    assert(pts.length === 12 && pts.every(p => isFinite(p.x) && isFinite(p.y) && p.x >= 40 && p.x <= 760 && p.y >= 40 && p.y <= 480), 'points out of bounds');
+    const d = (x, y) => Math.hypot(a[x].x - a[y].x, a[x].y - a[y].y);
+    assert(d('n0', 'n1') < d('n0', 'n9'), 'linked items should sit closer than unlinked ones');
+    const big = Array.from({ length: 100 }, (_, i) => ({ id: 'b' + i }));
+    const capped = G.cap(big, [{ from: 'b99', to: 'b98' }], 60);
+    assert(capped.nodes.length === 60 && capped.hidden === 40 && capped.nodes.some(n => n.id === 'b99'), 'cap should keep the most-connected items');
+    assert(Object.keys(G.layout([], [])).length === 0 && G.layout([{ id: 'x' }], []).x.x === 400, 'empty and single-node graphs');
+  });
   await check('A vault made before this update gains the cross-case index automatically when opened', async () => {
     const file = path.join(TMP, 'upgrade.relic');
     const uv = await V.create({ SQL, adapter: fileAdapter(file), pack, passphrase: PASS, display_name: 'Maria' });

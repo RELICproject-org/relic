@@ -192,3 +192,31 @@ fieldset.where .check { margin-bottom: .75rem; }
 .notice.elsewhere p { margin: 0 0 .4rem; }
 .notice.elsewhere ul { margin: 0; padding-left: 1.1rem; }
 .also-in { color: var(--muted); margin: 0; }
+
+/* Network map */
+.map-frame { background: var(--card); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; margin-bottom: .75rem; }
+.map-svg { display: block; width: 100%; height: auto; }
+.map-svg .edge { stroke: var(--muted); stroke-width: 1.6; }
+.map-svg .edge.conf-probable { stroke-dasharray: 7 5; }
+.map-svg .edge.conf-possible { stroke-dasharray: 2 5; }
+.map-svg .edge.hl { stroke: var(--accent); stroke-width: 2.6; }
+.map-svg .node { cursor: pointer; outline: none; }
+.map-svg .node circle, .map-svg .node rect { fill: var(--card); stroke: var(--fg); stroke-width: 2; }
+.map-svg .node.sq rect { fill: var(--bg); stroke-width: 2.5; }
+.map-svg .node.ring circle { stroke: var(--accent); stroke-width: 3.5; }
+.map-svg .node.cls circle, .map-svg .node.cls rect { fill: var(--bar); stroke: var(--bar); }
+.map-svg .node.sel circle, .map-svg .node.sel rect, .map-svg .node:focus-visible circle, .map-svg .node:focus-visible rect { stroke: var(--accent); stroke-width: 4; }
+.map-svg .lbl { fill: var(--fg); font: 600 12px var(--sans); }
+.map-svg .sub { fill: var(--muted); font: 10px var(--mono); text-transform: uppercase; letter-spacing: .04em; }
+.map-details { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: .8rem 1rem; display: grid; gap: .35rem; }
+.map-details p, .map-details ul { margin: 0; }
+.map-legend { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; margin: 0 0 .6rem; }
+.lg::before { content: ""; display: inline-block; vertical-align: middle; margin-right: .35rem; }
+.lg-confirmed::before, .lg-probable::before, .lg-possible::before { width: 1.6rem; height: 0; border-top: 2px solid var(--muted); }
+.lg-probable::before { border-top-style: dashed; }
+.lg-possible::before { border-top-style: dotted; }
+.lg-ring::before, .lg-dot::before, .lg-cls::before { width: .7rem; height: .7rem; border-radius: 50%; border: 2px solid var(--fg); }
+.lg-ring::before { border-color: var(--accent); border-width: 3px; }
+.lg-cls::before { background: var(--bar); border-color: var(--bar); }
+.lg-case::before { width: .7rem; height: .7rem; border: 2px solid var(--fg); border-radius: 2px; }
+.map-section { margin-bottom: 1.5rem; }

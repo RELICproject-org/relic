@@ -445,6 +445,7 @@
       { id: 'observations', label: 'Observations (' + curObs.length + ')' },
       { id: 'entities', label: 'Entities (' + curEnt.length + ')' },
       { id: 'relationships', label: 'Links (' + data.relationships.length + ')' },
+      { id: 'map', label: 'Map' },
       { id: 'indicators', label: 'Indicators (' + data.indicators.length + ')' },
       { id: 'history', label: 'Case history' }
     ];
@@ -465,6 +466,7 @@
     if (A.tab === 'observations') observationsTab(panel, data, ents, now);
     else if (A.tab === 'entities') entitiesTab(panel, data, now, elsewhere);
     else if (A.tab === 'relationships') relationshipsTab(panel, data, ents, obsById);
+    else if (A.tab === 'map') R.mapView.caseMap(panel, data, ents, elsewhere);
     else if (A.tab === 'indicators') indicatorsTab(panel, data);
     else historyTab(panel, data);
   }
@@ -526,6 +528,8 @@
     });
     return out;
   }
+
+  A.caseLinks = caseLinks;
 
   // ---------------------------------------------------------------- connections across cases
   function connectionsView(view) {
