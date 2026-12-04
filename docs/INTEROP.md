@@ -1,6 +1,6 @@
-# RELIC ↔ DARKROOM: interoperability contract (draft v1)
+# RELIC ↔ DARKROOM: interoperability contract (v1)
 
-**Status:** draft for the owner's review. Design only: nothing here is built in either tool yet.
+**Status:** v1, agreed by the owner (all five open decisions resolved; see §11). Design only: nothing here is built in either tool yet.
 **Scope:** what RELIC and DARKROOM must agree on so DARKROOM media can be sent to RELIC cases. It covers case identifiers, the "Send to RELIC" bundle, shared crypto conventions, and the safety rules both tools enforce.
 **Source:** *DARKROOM Technical Architecture v2 (Ops Gallery Edition)*, reviewed against RELIC v0.2.x.
 
@@ -156,7 +156,7 @@ Even with everything encrypted, the server holds:
 - the activity feed;
 - captions, if kept in plaintext.
 
-**Recommendation on the open caption decision: encrypt captions from the start.** The gallery already decrypts each thumbnail client-side, so decrypting the caption alongside adds little cost. It keeps DARKROOM's own rule ("nothing inside but ciphertext") literally true, and captions are exactly where sensitive words slip in.
+**Decision: captions are encrypted from the start.** The gallery already decrypts each thumbnail client-side, so decrypting the caption alongside adds little cost. It keeps DARKROOM's own rule ("nothing inside but ciphertext") literally true, and captions are exactly where sensitive words slip in.
 
 Tailscale's coordination service (run by Tailscale Inc.) sees device names, IP addresses and when devices connect, though not the traffic. Use neutral device names; consider self-hosted Headscale if that metadata matters.
 
@@ -177,10 +177,10 @@ All of these are for RELIC's team phase, not now:
    - EXIF absent;
    - a supersede on re-send.
 
-## 11. Open questions for the owner
+## 11. Decisions (resolved by the owner)
 
-1. Adopt RELIC's UUID as the canonical case ID, with human labels for display only? *(Recommended: yes.)*
-2. Add the victims/possible-minors `classified` flag (§8.2)? *(Recommended: yes.)*
-3. Encrypt captions from the start (§9)? *(Recommended: yes.)*
-4. Where will DARKROOM's code live? *(Recommended: its own repository under RELICproject-org, sharing this contract.)*
-5. Trash window: 72 h is reasonable for fat-finger recovery, given "delete immediately" exists for hot material. Sweeps must crypto-shred.
+1. **Case IDs:** RELIC's UUID is the canonical shared case ID. Labels like `TWMG-2026-014` are display names only.
+2. **Victims and possible minors:** DARKROOM gets a per-item `classified` sensitivity flag (§8.2). RELIC imports flagged items into its Classified tier.
+3. **Captions:** encrypted client-side with the case key from the start (§9).
+4. **Repository:** DARKROOM lives in its own repository, `RELICproject-org/darkroom`, and both tools follow this contract.
+5. **Trash window:** 72 hours by default (configurable down to 0), with "delete immediately" for hot material. Every sweep crypto-shreds.
