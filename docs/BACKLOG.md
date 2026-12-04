@@ -73,7 +73,7 @@ Each tier is a choice, not a ladder everyone must climb. Moving up a tier never 
 
 ## 3. Tip export: a "Where to re-check" section
 
-**Status:** agreed in principle; small change, not scheduled.
+**Status:** ✅ **Built** in 0.2.1 (unreleased). Kept here as the design record.
 
 **Why.** RELIC tips are warm leads, not evidence. Law enforcement validates by retracing the volunteer's steps. The one-page tip should therefore work as a route to follow, not just a summary. Today each fact lists its source in small grey text under the fact, which is easy to miss when scanning in 30 seconds.
 
@@ -137,7 +137,7 @@ Never say "nonprofit" or invite donations before one of the last two is true. If
 
 ## 5. Cross-case matching: "this also appears in your other cases"
 
-**Status:** agreed in principle; near-term, small.
+**Status:** ✅ **Built** in 0.2.1 (unreleased). Kept here as the design record.
 
 **Why.** Today duplicate detection only looks inside one case (`vault.findDuplicate`). Networks span cases: the same phone, email or username can turn up months apart in unrelated-looking cases, and spotting that is exactly the "connect the dots" work volunteers struggle to do by hand.
 
@@ -164,7 +164,7 @@ Never say "nonprofit" or invite donations before one of the last two is true. If
 
 ## 6. Visual network map
 
-**Status:** agreed in principle; later, larger.
+**Status:** ✅ **Built** in 0.2.1 (unreleased). Kept here as the design record.
 
 **Why.** Connections currently show as a text list. A map (people, phones, businesses, places, ad accounts as nodes; relationships and shared identifiers as lines) makes a network's shape obvious at a glance.
 
