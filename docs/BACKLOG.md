@@ -132,3 +132,52 @@ Never say "nonprofit" or invite donations before one of the last two is true. If
 - `START-HERE.html`;
 - the charter;
 - donation information, if any.
+
+---
+
+## 5. Cross-case matching: "this also appears in your other cases"
+
+**Status:** agreed in principle; near-term, small.
+
+**Why.** Today duplicate detection only looks inside one case (`vault.findDuplicate`). Networks span cases: the same phone, email or username can turn up months apart in unrelated-looking cases, and spotting that is exactly the "connect the dots" work volunteers struggle to do by hand.
+
+**What already exists.** Every entity and observation stores `derivative_hash` (salted SHA-256 of `kind:normalized identifier`), computed at save time and indexed (`idx_observations_derivative_hash`, `idx_entities_case_hash`). Matching is a lookup, not a redesign.
+
+**Proposed change:**
+- When an entity is saved, and on the case page, show a quiet note: "This phone also appears in 2 of your other cases", linking to them.
+- Optionally, a small "Shared identifiers" list per case, and an "Across cases" view listing identifiers seen in more than one case.
+- Searches **only cases already in the user's own vault**. Nothing leaves the device. In the team phase, only cases the user holds keys for.
+
+**Rules:**
+- **Classified entities match by fingerprint without revealing the value.** Show "matches a Classified entry in case X"; revealing still requires the usual logged unlock.
+- Superseded records are ignored.
+- The match is a suggestion. The volunteer decides whether to link anything.
+- This is different from Phase 4 federation (matching *other organizations'* data), which keeps its own pairing, salting and one-way rules.
+
+**When picked up:**
+- add the lookup in `vault.js`;
+- add UI notes in `app.js`/`forms.js`;
+- add tests (match across two cases; no match on superseded records; Classified value never shown);
+- update the guide.
+
+---
+
+## 6. Visual network map
+
+**Status:** agreed in principle; later, larger.
+
+**Why.** Connections currently show as a text list. A map (people, phones, businesses, places, ad accounts as nodes; relationships and shared identifiers as lines) makes a network's shape obvious at a glance.
+
+**Proposed design:**
+- **Drawn locally** with plain SVG in the app. No external libraries or services, and no network access (the hardening scan forbids remote assets; any vendored library must be small, reviewed and stored in `vendor/`).
+- **Scope:** start with one case (entities + relationships, with confidence shown in line style). Then an optional cross-case view built on item 5.
+- **Classified nodes** appear as locked placeholders until revealed, and the reveal is logged as usual.
+- **Accessibility:** the text list stays as the primary, screen-reader-friendly view. The map is an addition, with keyboard navigation between nodes.
+- **No export of the map in Phase 1.** If ever added, it follows the same rules as the tip: Classified withheld, a "not encrypted" warning.
+
+**Watch for:**
+- performance with large cases (cap or cluster nodes);
+- layouts must be deterministic, so the same case looks the same each time;
+- keep it readable on small screens.
+
+**Depends on:** item 5, for the cross-case view.
