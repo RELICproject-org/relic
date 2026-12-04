@@ -10,6 +10,20 @@ Home: [relicproject.org](https://relicproject.org)  ·  License: AGPL-3.0
 
 ---
 
+## Why RELIC exists
+
+**RELIC meets investigators wherever they work: alone, as a team, or alongside other organizations.** A volunteer can keep a fully private case file. A team can share cases safely with each other. Organizations can partner directly with others they trust to spot shared networks. At every level, the data stays encrypted, the owner decides what's shared and with whom, and nothing is exposed that doesn't need to be. Organizations adopt RELIC; nobody has to join anything.
+
+| Tier | Who sees it | Status |
+|---|---|---|
+| **1. Individual** | Only you | Available now |
+| **2. Team** | People in your organization you grant a case to | Planned |
+| **3. Partner** | Organizations you've paired with: fingerprints only, never raw case data | Planned |
+
+Each tier is a choice, not a ladder: a volunteer who only ever needs tier 1 loses nothing, and moving up a tier never exposes anything automatically.
+
+RELIC is free, open-source software, built in the open and run for the public good, not for profit.
+
 ## What RELIC is, and is not
 
 **RELIC is** privacy-first intelligence capture and referral support for NGO investigators. Volunteers log sourced facts about a case, connect them, keep track of how fresh their leads are, and export a clean one-page tip for a detective.

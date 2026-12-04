@@ -44,7 +44,7 @@ It's a design document only; no code changes until it's agreed.
 
 ## 2. Mission statement: three tiers of sharing
 
-**Status:** wording agreed in principle, to be published when the time is right.
+**Status:** ✅ **Published** in 0.2.1 (README, website, charter one-liner), with tiers 2 and 3 marked "planned". Update the tier statuses as each tier ships.
 
 **Proposed mission statement:**
 
@@ -100,7 +100,7 @@ Each tier is a choice, not a ladder everyone must climb. Moving up a tier never 
 
 ## 4. Nonprofit status and how RELIC describes itself
 
-**Status:** decision pending (charter, section 13: "separate foundation OR fiscal sponsorship … decide after confirming first-wave interest from 2–3 orgs").
+**Status:** first-stage wording **published** in 0.2.1 ("free, open-source software… run for the public good, not for profit"). The legal decision is still pending (charter, section 13); update the wording when it's made.
 
 **Intent.** RELIC should sit in the same tradition as open-source, public-interest privacy projects such as Tor, Tails, Signal, Meshtastic and GrapheneOS: open code, built in the open, run for the public good rather than profit.
 

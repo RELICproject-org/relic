@@ -8,7 +8,7 @@ Open-Source Counter-Trafficking Case Platform
 **Motto:** "Redacted until it matters." **Stamp:** "Locked. Logged. Lasting."
 (Motto rationale: everything is hidden by default and revealed only to the right person. Anti-twist note for skeptics: revelation is always logged and intentional — controlled disclosure, never convenient disclosure.)
 
-**RELIC in one line:** a local-first, encrypted, organized way for NGO investigators to capture, connect, and refer intelligence — privacy is the product; law enforcement does the validating.
+**RELIC in one line:** a local-first, encrypted, organized way for NGO investigators to capture, connect, and refer intelligence — alone, as a team, or alongside partner organizations they trust. Privacy is the product; law enforcement does the validating.
 
 **Operational reality this charter is built around:** RELIC users are NGO volunteers, not licensed investigators. Their intelligence mobilizes law enforcement; it is not evidence. LE independently confirms and validates every referral — that's the case almost everywhere. Therefore: privacy is the first-order design goal; organization and freshness are the second; courtroom-grade chain-of-custody is a free structural bonus, not a marketed pillar. This is a referral-support tool, not an evidence-production tool, and the entire posture is safer and more honest for it.
 
