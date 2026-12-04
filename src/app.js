@@ -336,7 +336,7 @@
     app.appendChild(h('header', { class: 'topbar' }, h('div', { class: 'wrap' },
       h('button', { class: 'brand', type: 'button', onclick: function () { go('cases'); }, 'aria-label': 'RELIC: all cases' },
         h('img', { class: 'mark', src: 'assets/relic-mark.svg', alt: '' }), 'RELIC'),
-      h('nav', { class: 'topnav', 'aria-label': 'Main' }, navBtn('Cases', 'cases'), navBtn('Settings & activity', 'settings')),
+      h('nav', { class: 'topnav', 'aria-label': 'Main' }, navBtn('Cases', 'cases'), navBtn('Connections', 'connections'), navBtn('Settings & activity', 'settings')),
       h('div', { class: 'top-actions' },
         h('button', { class: 'btn accent', type: 'button', title: 'Quick Capture (press Q)',
           onclick: function () { R.forms.quickCapture({ caseId: A.view === 'case' ? A.caseId : null }); } }, '+ Quick Capture ', h('span', { class: 'kbd', 'aria-hidden': 'true' }, 'Q')),
@@ -363,6 +363,7 @@
     var view = document.getElementById('view');
     if (A.view === 'case' && A.caseId) caseDetail(view);
     else if (A.view === 'settings') settingsView(view);
+    else if (A.view === 'connections') connectionsView(view);
     else caseList(view);
   }
 
@@ -430,10 +431,21 @@
       chk.ok ? '✓ History intact' : '✗ History check found problems: ' + chk.problems.join(' '),
       h('span', { class: 'muted' }, '· ' + chk.count + ' records · fingerprint ' + chk.head_hash.slice(0, 12))));
 
+    var elsewhere = v.matchesElsewhere(A.caseId), shared = Object.keys(elsewhere);
+    if (shared.length) {
+      view.appendChild(h('div', { class: 'notice elsewhere', role: 'note' },
+        h('p', { class: 'small' }, h('strong', null, 'Also in your other cases. '), 'These identifiers appear in other cases in this vault. It may be the same network, or a coincidence: check before linking anything.'),
+        h('ul', { class: 'small' }, shared.slice(0, 5).map(function (id) {
+          return h('li', null, h('strong', null, A.entityText(ents[id])), ' → ', caseLinks(elsewhere[id]));
+        })),
+        shared.length > 5 ? h('p', { class: 'small' }, h('button', { class: 'linkbtn', type: 'button', onclick: function () { go('connections'); } }, 'See all ' + shared.length + ' in Connections')) : null));
+    }
+
     var tabs = [
       { id: 'observations', label: 'Observations (' + curObs.length + ')' },
       { id: 'entities', label: 'Entities (' + curEnt.length + ')' },
       { id: 'relationships', label: 'Links (' + data.relationships.length + ')' },
+      { id: 'map', label: 'Map' },
       { id: 'indicators', label: 'Indicators (' + data.indicators.length + ')' },
       { id: 'history', label: 'Case history' }
     ];
@@ -452,8 +464,9 @@
     view.appendChild(tablist); view.appendChild(panel);
 
     if (A.tab === 'observations') observationsTab(panel, data, ents, now);
-    else if (A.tab === 'entities') entitiesTab(panel, data, now);
+    else if (A.tab === 'entities') entitiesTab(panel, data, now, elsewhere);
     else if (A.tab === 'relationships') relationshipsTab(panel, data, ents, obsById);
+    else if (A.tab === 'map') R.mapView.caseMap(panel, data, ents, elsewhere);
     else if (A.tab === 'indicators') indicatorsTab(panel, data);
     else historyTab(panel, data);
   }
@@ -487,7 +500,7 @@
     })));
   }
 
-  function entitiesTab(panel, data, now) {
+  function entitiesTab(panel, data, now, elsewhere) {
     if (!data.entities.length) { panel.appendChild(h('div', { class: 'empty' }, 'No entities yet. Entities are the people, places, numbers and accounts your facts are about.')); return; }
     panel.appendChild(h('ul', { class: 'list' }, data.entities.map(function (e) {
       var obs = data.observations.filter(function (o) { return o.entity_id === e.record_id && !o.superseded_by; });
@@ -499,8 +512,42 @@
           h('span', null, obs.length + ' observation' + (obs.length === 1 ? '' : 's') + ' · ' + links + ' link' + (links === 1 ? '' : 's') + (newest ? ' · latest ' + F.ageLabel(newest, now).toLowerCase() : ''))),
         h('p', { class: 'content' + (e.sealed && !hidden ? ' revealed' : '') }, hidden ? 'Hidden. Reveal to view (the reveal is logged).' : (e.sealed ? rv.display_value : e.display_value)),
         (!hidden && (e.sealed ? rv.notes : e.notes)) ? h('p', { class: 'small muted' }, e.sealed ? rv.notes : e.notes) : null,
+        (elsewhere && elsewhere[e.record_id]) ? h('p', { class: 'small also-in' }, 'Also in: ', caseLinks(elsewhere[e.record_id])) : null,
         h('div', { class: 'item-actions' }, hidden ? revealButton(e) : null,
           h('button', { class: 'btn small ghost', type: 'button', onclick: function () { R.forms.quickCapture({ caseId: A.caseId, entityId: e.record_id }); } }, '+ Observation about this')));
+    })));
+  }
+
+  // Buttons that open other cases (used by cross-case matching).
+  function caseLinks(list) {
+    var out = [];
+    list.forEach(function (m, i) {
+      if (i) out.push(', ');
+      out.push(h('button', { class: 'linkbtn', type: 'button', onclick: function () { go('case', m.case_id); } }, m.title || 'Untitled case'));
+      if (m.sealed) out.push(h('span', { class: 'muted' }, ' (Classified there)'));
+    });
+    return out;
+  }
+
+  A.caseLinks = caseLinks;
+
+  // ---------------------------------------------------------------- connections across cases
+  function connectionsView(view) {
+    var shared = A.vault.sharedIdentifiers();
+    view.appendChild(h('div', { class: 'page-head' }, h('div', null, h('span', { class: 'bar-rule' }), h('h1', null, 'Connections'),
+      h('p', { class: 'muted small' }, 'Phones, emails, usernames, businesses and people that appear in more than one of your cases. Matching happens only inside this vault; nothing leaves your computer.'))));
+    if (!shared.length) {
+      view.appendChild(h('div', { class: 'empty' }, 'No identifier appears in more than one case yet.'));
+      return;
+    }
+    if (R.graph && R.mapView) R.mapView.connections(view, shared);
+    view.appendChild(h('ul', { class: 'list', 'aria-label': 'Identifiers shared across cases' }, shared.map(function (g) {
+      return h('li', { class: 'item' },
+        h('div', { class: 'item-head' }, h('span', { class: 'tag' }, typeLabel(g.entity_type)),
+          g.label === null ? classifiedBadge() : null,
+          h('span', null, 'in ' + g.cases.length + ' cases')),
+        h('p', { class: 'content' }, g.label === null ? 'Classified ' + typeLabel(g.entity_type).toLowerCase() + ' (open a case and reveal it to see the value)' : g.label),
+        h('p', { class: 'small' }, caseLinks(g.cases)));
     })));
   }
 

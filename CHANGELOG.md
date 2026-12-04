@@ -2,6 +2,10 @@
 
 ## 0.2.1 (not released yet)
 
+- **Mission and tiers.** The README and website explain the three tiers of sharing (individual: available now; team and partner: planned), and describe RELIC as free, open-source software run for the public good, not for profit.
+- **Network map.** A new **Map** tab on every case draws its people, phones, businesses, places and accounts as connected dots. Solid, dashed and dotted lines show confirmed, probable and possible links. A blue ring marks items also found in another case, and Classified entries are solid dots with no name until revealed. Click or Tab to a dot for its details. The **Connections** page has a map too, of cases and the identifiers they share. It's drawn locally (no libraries, no network) and lays out the same way every time. The text lists remain the main, screen-reader-friendly view.
+- **Connections across cases.** RELIC now spots when a phone, email, username, business or person in one case also appears in another case in your vault, even typed differently. You see a notice on the case, "Also in" links on each entity, a note when you save, and a new **Connections** page listing everything shared. Matching happens only inside your vault. Classified entries match without revealing their value. Older vaults upgrade automatically (new database index, migration 0002).
+- **Tip: "Where to re-check".** The one-page tip lists every source once, grouped by type, with clickable links, how many facts came from each, and when each was first and last seen, so law enforcement can retrace the steps. Classified sources stay withheld. The JSON bundle gets the same list (`sources_to_recheck`).
 - **Website:** the GitHub, download, charter and privacy links now work, and the 0.2.0 release fingerprint is published on the page.
 - **Hardening scan:** the website's HTML pages may contain plain links to RELIC's own GitHub repository (with `rel="noopener"`). Any other outside address is still rejected, and the app itself allows none.
 

@@ -103,6 +103,33 @@ const PASS = 'lantern otter maple ninety';
     await page.getByRole('button', { name: 'Save correction' }).click();
     await page.getByText('replaced by a correction').waitFor();
   });
+  await step('map tab draws the case network and a dot can be selected by keyboard', async () => {
+    await page.getByRole('tab', { name: 'Map' }).click();
+    await page.locator('.map-svg').waitFor();
+    const nodes = await page.locator('.map-svg .node').count(), edges = await page.locator('.map-svg .edge').count();
+    if (nodes < 3 || edges < 1) throw new Error('map has ' + nodes + ' dots and ' + edges + ' lines');
+    await page.locator('.map-svg .node').first().focus(); await page.keyboard.press('Enter');
+    await page.locator('.map-details .content').waitFor();
+    await page.screenshot({ path: SHOTS + '05b-map.png' });
+    await page.getByRole('tab', { name: /Observations/ }).click();
+  });
+  await step('the same phone in a second case is flagged in both cases and on Connections', async () => {
+    const caseTitle = await page.locator('h1').first().textContent();
+    await page.keyboard.press('q');
+    await page.getByLabel('Case', { exact: true }).selectOption('__new');
+    await page.getByLabel('New case title').fill('Palm Grove Massage');
+    await page.getByLabel('About').fill('+1 813 555 0142');
+    await page.getByLabel('Source', { exact: true }).fill('https://reviews.example/palm-grove');
+    await page.getByLabel('What did you see?').fill('Same number on a review site.');
+    await page.getByLabel('What did you see?').press('Enter');
+    await page.waitForFunction(() => !document.querySelector('dialog'));
+    await page.locator('.notice.elsewhere').getByRole('button', { name: caseTitle.trim() }).waitFor();
+    await page.getByRole('button', { name: 'Connections', exact: true }).click();
+    await page.getByRole('heading', { name: 'Connections' }).waitFor();
+    if (await page.locator('ul[aria-label="Identifiers shared across cases"] > li').count() !== 1) throw new Error('expected 1 shared identifier');
+    await page.getByRole('button', { name: caseTitle.trim(), exact: true }).first().click();
+    await page.getByRole('heading', { name: caseTitle.trim() }).waitFor();
+  });
   await step('export tip downloads html + json and marks referred', async () => {
     await page.getByRole('button', { name: 'Cover Page: export tip' }).click();
     await page.screenshot({ path: SHOTS + '06-export.png' });

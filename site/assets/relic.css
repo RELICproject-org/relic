@@ -294,3 +294,11 @@ kbd { border: 1px solid var(--fg); border-radius: 3px; padding: 0 .35rem; }
 .flow-cap { display: flex; gap: .6rem; align-items: center; justify-content: center; text-align: left; font-size: .92rem; color: var(--muted); border: 1.5px dashed var(--line); border-radius: 4px; padding: .7rem 1rem; margin-top: .5rem; }
 @media (min-width: 900px) { .flow-cap { grid-column: 1 / -1; } }
 .flow-cap strong { color: var(--fg); }
+
+/* Mission + three tiers (What it is) */
+.mission { font-size: 1.08rem; }
+.tiers { margin: 1.25rem 0 1.75rem; background: none; border: 0; gap: 1rem; }
+.tiers .card { border: 1px solid var(--line); border-radius: 4px; }
+.tiers .card h3 { margin-top: .5rem; }
+.tiers .card.planned { background: transparent; border-style: dashed; }
+.tiers .card.planned .tag { color: var(--muted); }

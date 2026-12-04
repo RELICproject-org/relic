@@ -28,6 +28,38 @@
 
   function entityName(e) { return e.sealed ? 'Classified (withheld)' : e.display_value; }
 
+  // "Where to re-check": every distinct source once, grouped by source type (in the pack's order),
+  // newest first within a group, so law enforcement can retrace the volunteer's steps.
+  // Classified observations are never listed; only counted.
+  function sourceKey(type, src) {
+    var t = String(src || '').trim().replace(/\s+/g, ' ');
+    if (isUrl(t)) t = t.replace(/\/+$/, '');
+    return type + '\u0000' + t.toLowerCase();
+  }
+  function sourcesToRecheck(observations, pack) {
+    var map = {}, withheld = 0;
+    observations.forEach(function (o) {
+      if (o.superseded_by) return;
+      if (o.sealed) { withheld++; return; }
+      var k = sourceKey(o.source_type, o.source_url_or_location);
+      var g = map[k] || (map[k] = { source_type: o.source_type, source: String(o.source_url_or_location).trim(), facts: 0, first_seen: o.captured_at, last_seen: o.captured_at });
+      g.facts++;
+      if (o.captured_at < g.first_seen) { g.first_seen = o.captured_at; g.source = String(o.source_url_or_location).trim(); } // show it as first logged
+      if (o.captured_at > g.last_seen) g.last_seen = o.captured_at;
+    });
+    var order = (pack.source_types || []).map(function (t) { return t.id; });
+    var list = Object.keys(map).map(function (k) { return map[k]; });
+    list.sort(function (a, b) {
+      var oa = order.indexOf(a.source_type), ob = order.indexOf(b.source_type);
+      if (oa < 0) oa = order.length; if (ob < 0) ob = order.length;
+      return oa - ob || b.last_seen - a.last_seen || (a.source < b.source ? -1 : 1);
+    });
+    return { sources: list, withheld: withheld };
+  }
+  function sourceHTML(src) {
+    return isUrl(src) ? '<a class="mono" href="' + esc(src) + '" rel="noopener noreferrer">' + esc(src) + '</a>' : esc(src);
+  }
+
   function buildTipHTML(ctx) {
     var d = ctx.data, s = d.summary, pack = ctx.pack, now = ctx.now;
     var ents = d.entities.filter(function (e) { return !e.superseded_by; });
@@ -56,6 +88,17 @@
         '<div class="meta">About: ' + esc(byId[o.entity_id] ? entityName(byId[o.entity_id]) : '') + ' · ' + esc(label(pack.source_types, o.source_type)) + ' · ' + src + ' · noted by ' + esc(o.captured_by) + '</div></td></tr>';
     }).join('');
 
+    var recheck = sourcesToRecheck(d.observations, pack), lastType = null;
+    var recheckRows = recheck.sources.map(function (g) {
+      var head = g.source_type !== lastType ? '<tr class="grp"><th colspan="3">' + esc(label(pack.source_types, g.source_type)) + '</th></tr>' : '';
+      lastType = g.source_type;
+      var age = F.ageLabel(g.last_seen, now);
+      return head + '<tr><td>' + sourceHTML(g.source) + '</td>' +
+        '<td class="nowrap meta">' + g.facts + ' fact' + (g.facts === 1 ? '' : 's') + '</td>' +
+        '<td class="nowrap meta">last seen ' + esc(fmtDate(g.last_seen)) + ' (' + esc(age === 'Today' ? 'today' : age + ' ago') + ')' +
+        (g.first_seen !== g.last_seen ? '<br>first seen ' + esc(fmtDate(g.first_seen)) : '') + '</td></tr>';
+    }).join('');
+
     var relRows = rels.map(function (r) {
       return '<li>' + esc(entityName(byId[r.from_entity_id] || {})) + ' <strong>' + esc(label(pack.relation_types, r.relation_type)) + '</strong> ' +
         esc(entityName(byId[r.to_entity_id] || {})) + ' <span class="meta">(' + esc(CONF_LABEL[r.confidence]) + ')</span></li>';
@@ -68,6 +111,7 @@
     return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width, initial-scale=1">' +
       '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">' +
+      '<meta name="referrer" content="no-referrer">' +
       '<title>Tip summary: ' + esc(s.title) + '</title><style>' + TIP_CSS + '</style></head><body><main>' +
       '<header><p class="kicker mono">TIP SUMMARY · prepared ' + esc(fmtDateTime(now)) + '</p>' +
       '<h1>' + esc(s.title) + '</h1>' +
@@ -76,6 +120,11 @@
       (fresh.state === 'stale' ? ' · <span class="warn">older than ' + esc(pack.stale_threshold_hours) + ' hours</span>' : '') + '</p></header>' +
       (keyRows ? '<section><h2>Key details to check</h2><table class="keys">' + keyRows + '</table></section>' : '') +
       '<section><h2>What was seen (' + obs.length + ')</h2>' + (obsRows ? '<table class="obs">' + obsRows + '</table>' : '<p>No observations logged.</p>') + '</section>' +
+      (recheckRows || recheck.withheld ? '<section><h2>Where to re-check (' + recheck.sources.length + ' source' + (recheck.sources.length === 1 ? '' : 's') + ')</h2>' +
+        '<p class="meta">Each source once, so the information can be retraced and validated independently. Ads and listings can be taken down quickly; check the most recent first.</p>' +
+        (recheckRows ? '<table class="recheck">' + recheckRows + '</table>' : '') +
+        (recheck.withheld ? '<p class="meta">' + recheck.withheld + ' Classified observation' + (recheck.withheld === 1 ? '\'s source is' : 's\' sources are') + ' withheld and can be shared directly on request.</p>' : '') +
+        '</section>' : '') +
       (relRows ? '<section><h2>Connections</h2><ul class="rels">' + relRows + '</ul></section>' : '') +
       '<section class="two"><div><h2>Who noticed</h2><p>' + esc(Object.keys(names).join(', ') || 'n/a') + (ctx.settings.org_name ? ' (' + esc(ctx.settings.org_name) + ')' : '') + '</p>' +
       (withheld ? '<p class="meta">' + withheld + ' sensitive item' + (withheld === 1 ? ' was' : 's were') + ' withheld from this summary and can be shared directly on request.</p>' : '') + '</div>' +
@@ -95,6 +144,8 @@
     '.keys th{width:30%;font-weight:600}.keys td{font-size:15px}.obs td:first-child{width:92px}.nowrap{white-space:nowrap}',
     '.age{font-size:11px;color:#555}.meta{font-size:12px;color:#555;margin-top:2px}ul{margin:0;padding-left:18px}.checks{list-style:none;padding:0}',
     '.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}footer{margin-top:22px;border-top:1px solid #111;padding-top:10px}footer p{margin:0 0 4px}',
+    '.recheck .grp th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#555;font-weight:600;padding-top:10px}',
+    '.recheck td:first-child{word-break:break-all}.recheck a{color:#1f3a8a}',
     '@media (max-width:600px){.two{grid-template-columns:1fr}}@media print{main{padding:0}body{font-size:12px}}'
   ].join('');
 
@@ -117,6 +168,10 @@
       case: { case_id: d.summary.case_id, title: d.summary.title, status: d.summary.status, classification_tag: d.summary.classification_tag,
         created_at: new Date(d.summary.created_at).toISOString(), last_referred_at: d.summary.last_referred_at ? new Date(d.summary.last_referred_at).toISOString() : null },
       quick_check: ctx.quick_check,
+      sources_to_recheck: sourcesToRecheck(d.observations, ctx.pack).sources.map(function (g) {
+        return { source_type: g.source_type, source: g.source, facts: g.facts,
+          first_seen: new Date(g.first_seen).toISOString(), last_seen: new Date(g.last_seen).toISOString() };
+      }),
       history: { record_count: ctx.chain.count, fingerprint: ctx.chain.head_hash, intact: ctx.chain.ok },
       case_versions: d.history.map(scrub),
       entities: d.entities.map(scrub),
@@ -130,7 +185,7 @@
     return 'relic-tip-' + slug + '-' + fmtDate(now);
   }
 
-  var api = { buildTipHTML: buildTipHTML, buildBundle: buildBundle, filename: filename, esc: esc, fmtDate: fmtDate, fmtDateTime: fmtDateTime };
+  var api = { buildTipHTML: buildTipHTML, buildBundle: buildBundle, sourcesToRecheck: sourcesToRecheck, filename: filename, esc: esc, fmtDate: fmtDate, fmtDateTime: fmtDateTime };
   if (isNode) module.exports = api;
   else { root.RELIC = root.RELIC || {}; root.RELIC.exporter = api; }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

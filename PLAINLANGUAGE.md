@@ -278,3 +278,39 @@ Checked: no outside requests, all images load, and no sideways scrolling on a ph
 - **Firefox check passed on the owner's Mac:** created a vault in the browser, added a fact, downloaded an encrypted backup to a USB stick, then opened it with "Open a file without leaving a trace" and the fact was there.
 - Release signing key created on the owner's Mac. Public fingerprint `16F7 B8C3 C4A1 5C58 B7A2 9D0C E30C 3661 EAD6 6EBE E5BB C7FA EA7B 801F 8B38 9559`, published in the README and on the site.
 - Not yet checked on real hardware: Safari (untested anywhere), and saving directly to a USB file (Chrome/Edge/Brave only; the owner uses Firefox).
+
+---
+
+## Task 12 — Backlog items 3, 5 and 6 (0.2.1, unreleased)
+
+**What was built.**
+- **"Where to re-check" on the tip.**
+  - The one-page tip now lists every source once (ad links clickable, registries, tips, field notes), with how many facts came from it and when it was first and last seen.
+  - A detective can retrace the steps in order of what's freshest. Classified sources are counted but never shown.
+  - The JSON data file gets the same list.
+- **Connections across cases.** RELIC spots when a phone, email, username, business or person in one case also appears in another case in your vault, even typed differently. You see it in four places:
+  - a notice at the top of the case;
+  - "Also in" links on each entity;
+  - a note when you save;
+  - a new **Connections** page.
+
+  It only searches your own vault; nothing leaves the computer. Classified entries match by fingerprint without revealing what they say.
+- **Network map.**
+  - A **Map** tab on every case draws the people, places, numbers and accounts as connected dots. Line styles show how sure you are; a blue ring means "also in another case"; Classified entries are solid dots with no name.
+  - The Connections page has a map of cases and what they share.
+  - It's drawn inside the app with no outside tools, and the same case always looks the same.
+- **A small database upgrade** (migration 0002) adds an index so cross-case lookups are fast. Older vaults upgrade automatically the first time they're opened; a test proves it.
+
+**How it was checked.**
+- `npm test` is now 67 checks. The new ones cover:
+  - the re-check list (each source once, safe links, `javascript:` never clickable, Classified withheld);
+  - cross-case matching (typed-differently matches, unrelated cases don't, Classified values never leak);
+  - the vault upgrade;
+  - the map layout (same picture every time, inside the frame, linked items closer).
+- **The browser walkthrough**, now including the map and the connections flow, passes in Chromium and Firefox with 0 network requests and 0 errors. The storage-mode tests pass too.
+- **The guide** has new screenshots for the connections notice, the map and the tip. The fictional example business was renamed "Palm Grove Massage" because the old name contained "court", which the evidentiary-wording check rightly blocks.
+
+**Three fragile parts.**
+1. **Matches are suggestions, not conclusions.** Common business or person names can match by coincidence. The notice says so, and nothing is linked automatically.
+2. **The map gets crowded on big cases.** It shows the 60 most-connected items and says how many it left out; the lists remain complete. Very dense cases may still look busy.
+3. **Speed on very large vaults.** Each case page checks every entity against the whole vault. It's instant at the sizes RELIC is used at today, but worth revisiting if a vault ever holds thousands of entities.

@@ -195,3 +195,9 @@ WHEN OLD.superseded_by IS NOT NULL OR NEW.superseded_by IS NULL
   OR NEW.created_at IS NOT OLD.created_at OR NEW.prev_record_hash IS NOT OLD.prev_record_hash
   OR NEW.record_hash IS NOT OLD.record_hash OR NEW.payload IS NOT OLD.payload
 BEGIN SELECT RAISE(ABORT, 'RELIC is append-only: records cannot be edited (add a correction instead)'); END;
+
+-- ===== 0002_cross_case_index.sql =====
+-- RELIC migration 0002: index entity fingerprints on their own, so "does this identifier appear in
+-- any other case?" is a fast lookup across the whole vault (0001's index starts with case_id).
+-- Additive only: no data changes, no trigger changes.
+CREATE INDEX IF NOT EXISTS idx_entities_derivative_hash ON entities(derivative_hash);

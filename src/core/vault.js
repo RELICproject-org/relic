@@ -228,6 +228,49 @@
       return { entity: clone(ent), observation_count: count, kind: t.identifier };
     };
 
+    // ---- cross-case matching ----
+    // Only searches cases already in this vault; nothing leaves the device. Matches are by fingerprint
+    // (derivative_hash), so a Classified entity can match without its value being revealed.
+    function caseTitle(id) { var c = s.cases.get(id); return c && c.current ? c.current.title : ''; }
+
+    // For each current entity in caseId: the OTHER cases containing the same identifier.
+    // Returns { entity_id: [{ case_id, title, entity_id, sealed }] } (one entry per other case).
+    self.matchesElsewhere = function (caseId) {
+      live();
+      var c = caseOf(caseId), out = {};
+      current(c.entities).forEach(function (e) {
+        var seen = {}, list = [];
+        q(s.db, 'SELECT record_id, case_id FROM entities WHERE derivative_hash = ? AND case_id <> ? AND superseded_by IS NULL ORDER BY created_at',
+          [e.derivative_hash, caseId]).forEach(function (r) {
+          if (seen[r.case_id]) return;
+          seen[r.case_id] = true;
+          var other = s.cases.get(r.case_id).byId[r.record_id];
+          list.push({ case_id: r.case_id, title: caseTitle(r.case_id), entity_id: r.record_id, sealed: !!other.sealed });
+        });
+        if (list.length) out[e.record_id] = list;
+      });
+      return out;
+    };
+
+    // Every identifier that appears in more than one case, most widely shared first.
+    // label is a readable value from a non-Classified copy, or null if every copy is Classified.
+    self.sharedIdentifiers = function () {
+      live();
+      var rows = q(s.db, 'SELECT derivative_hash AS h, COUNT(DISTINCT case_id) AS n FROM entities WHERE superseded_by IS NULL GROUP BY derivative_hash HAVING n > 1');
+      return rows.map(function (row) {
+        var cases = [], seen = {}, label = null, kind = null, type = null;
+        q(s.db, 'SELECT record_id, case_id FROM entities WHERE derivative_hash = ? AND superseded_by IS NULL ORDER BY created_at', [row.h]).forEach(function (r) {
+          var e = s.cases.get(r.case_id).byId[r.record_id];
+          kind = kind || e.identifier_kind; type = type || e.entity_type;
+          if (!e.sealed && label === null) { label = e.display_value; type = e.entity_type; }
+          if (seen[r.case_id]) return;
+          seen[r.case_id] = true;
+          cases.push({ case_id: r.case_id, title: caseTitle(r.case_id), entity_id: r.record_id, sealed: !!e.sealed });
+        });
+        return { derivative_hash: row.h, identifier_kind: kind, entity_type: type, label: label, cases: cases };
+      }).sort(function (a, b) { return b.cases.length - a.cases.length || String(a.label).localeCompare(String(b.label)); });
+    };
+
     self.addEntity = function (caseId, input) {
       live();
       var t = typeDef(input.entity_type), n = N.normalize(t.identifier, input.value);

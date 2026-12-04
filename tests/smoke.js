@@ -223,6 +223,32 @@ function testClock(start) { let t = start; const f = () => t; f.advance = (ms) =
     assert(!out.html.includes('<img src=x') && !out.html.includes('<script>') && out.html.includes('&lt;b&gt;'));
   });
 
+  await check('The tip lists each source once under "Where to re-check", with ad links clickable and Classified sources withheld', async () => {
+    const rv = await V.create({ SQL, adapter: fileAdapter(path.join(TMP, 'recheck.relic')), pack, passphrase: PASS, display_name: 'Maria' });
+    const cid = await rv.createCase({ title: 'Re-check case' });
+    const e = await rv.addEntity(cid, { entity_type: 'phone', value: '8135550199' });
+    const add = (type, src, text, extra) => rv.addObservation(cid, Object.assign({ entity_id: e, source_type: type, source_url_or_location: src, content_text: text }, extra || {}));
+    await add('tip', 'Emailed tip from neighbor', 'Tip about the phone');
+    await add('ad', 'https://classifieds.example/listing/123', 'Ad seen');
+    await add('ad', 'https://classifieds.example/listing/123/', 'Same ad again, trailing slash');
+    await add('ad', 'javascript:alert(1)', 'Fake link source');
+    await add('field_note', 'secret-safehouse.example', 'Classified sighting', { classified: true });
+    const out = await rv.exportTip(cid, { quick_check: [] });
+    const at = out.html.indexOf('Where to re-check');
+    const section = out.html.slice(at, out.html.indexOf('</section>', at));
+    assert(at > 0, 'section missing');
+    assert(section.split('classifieds.example/listing/123').length - 1 === 2, 'the ad should be listed once (link text + href)');
+    assert(section.includes('<a class="mono" href="https://classifieds.example/listing/123" rel="noopener noreferrer">'), 'URL should be a safe clickable link');
+    assert(section.includes('2 facts'), 'the ad should count both facts');
+    assert(!/href="javascript:/i.test(out.html), 'javascript: must never become a link');
+    assert(section.includes('Emailed tip from neighbor') && !section.includes('href="Emailed'), 'non-URL sources are plain text');
+    assert(!out.html.includes('secret-safehouse') && /Classified observation.{0,20}withheld/.test(section), 'Classified source must be withheld but counted');
+    const b = JSON.parse(out.json);
+    assert(b.sources_to_recheck.length === 3, 'bundle should list 3 sources, got ' + b.sources_to_recheck.length);
+    assert(!out.json.includes('secret-safehouse'), 'Classified source leaked into the JSON bundle');
+    await rv.lock();
+  });
+
   await check('The hash chain checks out from the first record to the last', () => {
     const r = vault.verifyCase(caseId);
     assert(r.ok, r.problems.join('; '));
@@ -311,6 +337,61 @@ function testClock(start) { let t = start; const f = () => t; f.advance = (ms) =
     await v2.lock();
   });
   await vault.lock();
+
+  // ------------------------------------------------------------------
+  heading('Connections across cases');
+  await check('An identifier typed differently in another case is found as a cross-case match; unrelated cases are not', async () => {
+    const xv = await V.create({ SQL, adapter: fileAdapter(path.join(TMP, 'cross.relic')), pack, passphrase: PASS, display_name: 'Maria' });
+    const a = await xv.createCase({ title: 'Case A' }), b = await xv.createCase({ title: 'Case B' }), c = await xv.createCase({ title: 'Case C' });
+    const aPhone = await xv.addEntity(a, { entity_type: 'phone', value: '(813) 555-0142' });
+    const aBiz = await xv.addEntity(a, { entity_type: 'business', value: 'Sunshine Spa' });
+    const aMinor = await xv.addEntity(a, { entity_type: 'person', value: 'Jane Doe (possible minor)', classified: true });
+    await xv.addEntity(b, { entity_type: 'phone', value: '813.555.0142' });
+    await xv.addEntity(b, { entity_type: 'business', value: 'Other Spa' });
+    await xv.addEntity(b, { entity_type: 'person', value: 'jane doe (possible minor)', classified: true });
+    await xv.addEntity(c, { entity_type: 'phone', value: '813-555-9999' });
+    const m = xv.matchesElsewhere(a);
+    assert(m[aPhone] && m[aPhone].length === 1 && m[aPhone][0].title === 'Case B', 'phone should match Case B');
+    assert(!m[aBiz], 'different businesses must not match');
+    assert(m[aMinor] && m[aMinor][0].sealed === true, 'Classified entries match by fingerprint');
+    assert(Object.keys(xv.matchesElsewhere(c)).length === 0, 'Case C has no matches');
+    const shared = xv.sharedIdentifiers();
+    assert(shared.length === 2, 'two identifiers are shared, got ' + shared.length);
+    const phone = shared.find(x => x.identifier_kind === 'phone');
+    assert(phone.label === '+1 (813) 555-0142' && phone.cases.length === 2);
+    const hidden = shared.find(x => x.identifier_kind === 'text');
+    assert(hidden.label === null, 'a Classified-only identifier has no readable label');
+    assert(!/jane/i.test(JSON.stringify(shared)) && !/jane/i.test(JSON.stringify(m)), 'Classified value leaked through matching');
+    await xv.lock();
+  });
+  await check('The network map layout is the same every time, stays inside the frame, and keeps linked items closer', () => {
+    const G = require('../src/core/graph.js');
+    const nodes = Array.from({ length: 12 }, (_, i) => ({ id: 'n' + i }));
+    const edges = [['n0', 'n1'], ['n1', 'n2'], ['n2', 'n0'], ['n3', 'n4'], ['n5', 'n0']].map(([from, to]) => ({ from, to }));
+    const a = G.layout(nodes, edges, { width: 800, height: 520, pad: 40 }), b = G.layout(nodes, edges, { width: 800, height: 520, pad: 40 });
+    assert(JSON.stringify(a) === JSON.stringify(b), 'layout must be deterministic');
+    const pts = Object.values(a);
+    assert(pts.length === 12 && pts.every(p => isFinite(p.x) && isFinite(p.y) && p.x >= 40 && p.x <= 760 && p.y >= 40 && p.y <= 480), 'points out of bounds');
+    const d = (x, y) => Math.hypot(a[x].x - a[y].x, a[x].y - a[y].y);
+    assert(d('n0', 'n1') < d('n0', 'n9'), 'linked items should sit closer than unlinked ones');
+    const big = Array.from({ length: 100 }, (_, i) => ({ id: 'b' + i }));
+    const capped = G.cap(big, [{ from: 'b99', to: 'b98' }], 60);
+    assert(capped.nodes.length === 60 && capped.hidden === 40 && capped.nodes.some(n => n.id === 'b99'), 'cap should keep the most-connected items');
+    assert(Object.keys(G.layout([], [])).length === 0 && G.layout([{ id: 'x' }], []).x.x === 400, 'empty and single-node graphs');
+  });
+  await check('A vault made before this update gains the cross-case index automatically when opened', async () => {
+    const file = path.join(TMP, 'upgrade.relic');
+    const uv = await V.create({ SQL, adapter: fileAdapter(file), pack, passphrase: PASS, display_name: 'Maria' });
+    const db = uv._unsafeDbForTests();
+    db.exec('DROP INDEX idx_entities_derivative_hash; PRAGMA user_version = 1;'); // simulate a v0.2.0 vault
+    await uv.updateSettings({ display_name: 'Maria' });
+    await uv.lock();
+    const ov = await V.open({ SQL, adapter: fileAdapter(file), pack, passphrase: PASS, fileBytes: new Uint8Array(fs.readFileSync(file)) });
+    const odb = ov._unsafeDbForTests();
+    assert(odb.exec('PRAGMA user_version')[0].values[0][0] === 2, 'schema should be at version 2');
+    assert(odb.exec("SELECT name FROM sqlite_master WHERE name = 'idx_entities_derivative_hash'").length === 1, 'index missing after upgrade');
+    await ov.lock();
+  });
 
   // ------------------------------------------------------------------
   heading('Saving to a file that goes away (USB stick unplugged)');

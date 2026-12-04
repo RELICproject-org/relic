@@ -68,7 +68,8 @@ const FAKE_DISK = () => {
   await hideToasts();
 
   // An older case that has gone stale
-  await capture({ caseTitle: 'Palm Court Massage', about: 'Palm Court Massage', type: 'business', sourceType: 'review_site', source: 'reviews.example/palm-court', fact: 'Reviews mention "new girls every week".' });
+  await capture({ caseTitle: 'Palm Grove Massage', about: 'Palm Grove Massage', type: 'business', sourceType: 'review_site', source: 'reviews.example/palm-grove', fact: 'Reviews mention "new girls every week".' });
+  await capture({ caseName: 'Palm Grove Massage', about: '(813) 555-0142', type: 'phone', sourceType: 'review_site', source: 'reviews.example/palm-grove', fact: 'Same phone number listed on the review page.' });
   await fastForward(4 * DAY);
   // The main fictional case from the charter
   await capture({ caseTitle: 'Sunshine Spa — Harbor Blvd', about: 'Sunshine Spa', type: 'business', sourceType: 'tip', source: 'Emailed tip from neighbor', fact: 'Three residents appear to live at the business; blinds always drawn.' });
@@ -83,6 +84,12 @@ const FAKE_DISK = () => {
   await page.getByLabel('…', { exact: true }).selectOption('contact_for');
   await page.getByLabel('…this').selectOption({ label: 'Sunshine Spa (Business / storefront)' });
   await page.getByRole('button', { name: 'Save link' }).click(); await noDialog();
+  await page.getByRole('button', { name: 'Link entities' }).click();
+  await page.getByLabel('This', { exact: true }).selectOption({ label: 'Sunshine Spa (Business / storefront)' });
+  await page.getByLabel('…', { exact: true }).selectOption('registered_to');
+  await page.getByLabel('…this').selectOption({ label: 'LL Holdings LLC (Registered company (LLC/corp))' });
+  await page.getByLabel('How sure?').selectOption('confirmed');
+  await page.getByRole('button', { name: 'Save link' }).click(); await noDialog();
   await page.getByRole('button', { name: '+ Entity' }).click();
   await page.getByLabel('Value').fill('First name given by neighbor (possible minor)');
   await page.getByLabel('Type').selectOption('person');
@@ -93,6 +100,13 @@ const FAKE_DISK = () => {
   await page.getByRole('tab', { name: /Observations/ }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot('case');
+  await shot('also-in', page.locator('.notice.elsewhere'));
+  await page.getByRole('tab', { name: 'Map' }).click();
+  await page.locator('.map-svg').waitFor();
+  await page.locator('.map-svg .node.ring').first().focus(); await page.keyboard.press('Enter');
+  await page.evaluate(() => { document.querySelector('.topbar').style.position = 'static'; window.scrollTo(0, 0); }); // keep the sticky bar out of the shot
+  await shot('map', page.locator('#tabpanel'));
+  await page.getByRole('tab', { name: /Observations/ }).click();
 
   await page.getByRole('button', { name: 'Cover Page: export tip' }).click();
   for (const q of ['Is a source noted for every fact?', 'Is the information still current?', 'Have you checked for duplicates?']) await page.getByText(q).click();
