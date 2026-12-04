@@ -6,7 +6,7 @@ Ideas that are agreed in principle but deliberately on hold. Nothing here is bui
 
 ## 1. Darkroom: media vault for the team phase
 
-**Status:** on hold, waiting for the owner's direction.
+**Status:** architecture received (DARKROOM v2, Ops Gallery Edition). The interoperability contract is drafted in [`docs/INTEROP.md`](INTEROP.md); open questions are listed there, in §11.
 
 **What it is.** Darkroom is a separate tool from RELIC: an encrypted media vault (screenshots, photos, files). It must "speak the same language" as RELIC and file media under the same `case_id`s. It's how the charter's Phase 2 item "screenshot/file attachments (encrypted)" gets delivered.
 
