@@ -2,6 +2,7 @@
 
 ## 0.2.1 (not released yet)
 
+- **Connections across cases.** RELIC now spots when a phone, email, username, business or person in one case also appears in another case in your vault, even typed differently. You see a notice on the case, "Also in" links on each entity, a note when you save, and a new **Connections** page listing everything shared. Matching happens only inside your vault. Classified entries match without revealing their value. Older vaults upgrade automatically (new database index, migration 0002).
 - **Tip: "Where to re-check".** The one-page tip lists every source once, grouped by type, with clickable links, how many facts came from each, and when each was first and last seen, so law enforcement can retrace the steps. Classified sources stay withheld. The JSON bundle gets the same list (`sources_to_recheck`).
 - **Website:** the GitHub, download, charter and privacy links now work, and the 0.2.0 release fingerprint is published on the page.
 - **Hardening scan:** the website's HTML pages may contain plain links to RELIC's own GitHub repository (with `rel="noopener"`). Any other outside address is still rejected, and the app itself allows none.

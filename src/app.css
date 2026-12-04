@@ -186,3 +186,9 @@ fieldset.where .check { margin-bottom: .75rem; }
 .save-status.error { background: var(--danger); color: #fff; }
 .save-status.error .btn { border-color: #fff; color: #fff; }
 .save-status.error .btn:hover { background: #fff; color: var(--danger); }
+
+/* Cross-case matches */
+.notice.elsewhere { border-left-color: var(--accent); }
+.notice.elsewhere p { margin: 0 0 .4rem; }
+.notice.elsewhere ul { margin: 0; padding-left: 1.1rem; }
+.also-in { color: var(--muted); margin: 0; }

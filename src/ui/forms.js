@@ -12,6 +12,12 @@
     else D.toast(msg);
   }
 
+  // " · also in 2 other cases of yours", when an entity matches elsewhere in this vault.
+  function elsewhereNote(caseId, entityId) {
+    var n = ((V().matchesElsewhere(caseId) || {})[entityId] || []).length;
+    return n ? ' · also in ' + n + ' other case' + (n === 1 ? '' : 's') + ' of yours' : '';
+  }
+
   function actions(close, submitLabel) {
     return h('div', { class: 'form-actions' },
       h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Cancel'),
@@ -93,7 +99,7 @@
       return h('form', { onsubmit: guard(err, function () {
         if (!value.value.trim()) throw new Error('Enter a value.');
         return resolveEntity(caseId, type.value, value.value, { notes: notes.value, classified: cls.input.checked }).then(function (id) {
-          if (!id) return; close(); toastSaved('Entity saved.'); A().tab = 'entities'; A().refresh();
+          if (!id) return; close(); toastSaved('Entity saved' + elsewhereNote(caseId, id) + '.'); A().tab = 'entities'; A().refresh();
         });
       }) }, h('h2', { id: 'dlg-title' }, 'Add entity'),
         h('div', { class: 'row two' }, D.field('Value', value, 'Phone, name, address, username…'), D.field('Type', type)),
@@ -163,7 +169,7 @@
 
       var me = V().settings().display_name;
       var form = h('form', { onsubmit: guard(err, function () {
-        var caseId = caseSel.value;
+        var caseId = caseSel.value, savedEntity = null;
         if (!caseId) throw new Error('Choose a case.');
         if (!about.value.trim()) throw new Error('Say what this fact is about (a phone, business, person…).');
         if (!text.value.trim()) throw new Error('Describe what was seen.');
@@ -179,11 +185,12 @@
           return resolveEntity(cid, type.value, about.value, {});
         }).then(function (entityId) {
           if (!entityId) return null;
+          savedEntity = entityId;
           return V().addObservation(caseId, { entity_id: entityId, source_type: sourceType.value, source_url_or_location: source.value,
             content_text: text.value, classified: cls.input.checked, supersedes: correcting ? correcting.record_id : null });
         }).then(function (obsId) {
           if (!obsId) return;
-          close(); toastSaved(correcting ? 'Correction saved. The original is kept and marked replaced.' : 'Saved · time-stamped now');
+          close(); toastSaved(correcting ? 'Correction saved. The original is kept and marked replaced.' : 'Saved · time-stamped now' + elsewhereNote(caseId, savedEntity));
           if (A().view === 'case' && A().caseId === caseId) { A().tab = 'observations'; A().refresh(); } else A().go('case', caseId);
         });
       }) },

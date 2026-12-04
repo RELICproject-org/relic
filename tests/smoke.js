@@ -339,6 +339,46 @@ function testClock(start) { let t = start; const f = () => t; f.advance = (ms) =
   await vault.lock();
 
   // ------------------------------------------------------------------
+  heading('Connections across cases');
+  await check('An identifier typed differently in another case is found as a cross-case match; unrelated cases are not', async () => {
+    const xv = await V.create({ SQL, adapter: fileAdapter(path.join(TMP, 'cross.relic')), pack, passphrase: PASS, display_name: 'Maria' });
+    const a = await xv.createCase({ title: 'Case A' }), b = await xv.createCase({ title: 'Case B' }), c = await xv.createCase({ title: 'Case C' });
+    const aPhone = await xv.addEntity(a, { entity_type: 'phone', value: '(813) 555-0142' });
+    const aBiz = await xv.addEntity(a, { entity_type: 'business', value: 'Sunshine Spa' });
+    const aMinor = await xv.addEntity(a, { entity_type: 'person', value: 'Jane Doe (possible minor)', classified: true });
+    await xv.addEntity(b, { entity_type: 'phone', value: '813.555.0142' });
+    await xv.addEntity(b, { entity_type: 'business', value: 'Other Spa' });
+    await xv.addEntity(b, { entity_type: 'person', value: 'jane doe (possible minor)', classified: true });
+    await xv.addEntity(c, { entity_type: 'phone', value: '813-555-9999' });
+    const m = xv.matchesElsewhere(a);
+    assert(m[aPhone] && m[aPhone].length === 1 && m[aPhone][0].title === 'Case B', 'phone should match Case B');
+    assert(!m[aBiz], 'different businesses must not match');
+    assert(m[aMinor] && m[aMinor][0].sealed === true, 'Classified entries match by fingerprint');
+    assert(Object.keys(xv.matchesElsewhere(c)).length === 0, 'Case C has no matches');
+    const shared = xv.sharedIdentifiers();
+    assert(shared.length === 2, 'two identifiers are shared, got ' + shared.length);
+    const phone = shared.find(x => x.identifier_kind === 'phone');
+    assert(phone.label === '+1 (813) 555-0142' && phone.cases.length === 2);
+    const hidden = shared.find(x => x.identifier_kind === 'text');
+    assert(hidden.label === null, 'a Classified-only identifier has no readable label');
+    assert(!/jane/i.test(JSON.stringify(shared)) && !/jane/i.test(JSON.stringify(m)), 'Classified value leaked through matching');
+    await xv.lock();
+  });
+  await check('A vault made before this update gains the cross-case index automatically when opened', async () => {
+    const file = path.join(TMP, 'upgrade.relic');
+    const uv = await V.create({ SQL, adapter: fileAdapter(file), pack, passphrase: PASS, display_name: 'Maria' });
+    const db = uv._unsafeDbForTests();
+    db.exec('DROP INDEX idx_entities_derivative_hash; PRAGMA user_version = 1;'); // simulate a v0.2.0 vault
+    await uv.updateSettings({ display_name: 'Maria' });
+    await uv.lock();
+    const ov = await V.open({ SQL, adapter: fileAdapter(file), pack, passphrase: PASS, fileBytes: new Uint8Array(fs.readFileSync(file)) });
+    const odb = ov._unsafeDbForTests();
+    assert(odb.exec('PRAGMA user_version')[0].values[0][0] === 2, 'schema should be at version 2');
+    assert(odb.exec("SELECT name FROM sqlite_master WHERE name = 'idx_entities_derivative_hash'").length === 1, 'index missing after upgrade');
+    await ov.lock();
+  });
+
+  // ------------------------------------------------------------------
   heading('Saving to a file that goes away (USB stick unplugged)');
   await check('If a save fails, nothing is lost: the change stays open, the problem is reported, and "Save now" recovers', async () => {
     const usbFile = path.join(TMP, 'usb.relic');
