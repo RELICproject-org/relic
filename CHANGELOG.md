@@ -2,6 +2,7 @@
 
 ## 0.2.1 (not released yet)
 
+- **Tip: "Where to re-check".** The one-page tip lists every source once, grouped by type, with clickable links, how many facts came from each, and when each was first and last seen, so law enforcement can retrace the steps. Classified sources stay withheld. The JSON bundle gets the same list (`sources_to_recheck`).
 - **Website:** the GitHub, download, charter and privacy links now work, and the 0.2.0 release fingerprint is published on the page.
 - **Hardening scan:** the website's HTML pages may contain plain links to RELIC's own GitHub repository (with `rel="noopener"`). Any other outside address is still rejected, and the app itself allows none.
 

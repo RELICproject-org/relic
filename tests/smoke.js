@@ -223,6 +223,32 @@ function testClock(start) { let t = start; const f = () => t; f.advance = (ms) =
     assert(!out.html.includes('<img src=x') && !out.html.includes('<script>') && out.html.includes('&lt;b&gt;'));
   });
 
+  await check('The tip lists each source once under "Where to re-check", with ad links clickable and Classified sources withheld', async () => {
+    const rv = await V.create({ SQL, adapter: fileAdapter(path.join(TMP, 'recheck.relic')), pack, passphrase: PASS, display_name: 'Maria' });
+    const cid = await rv.createCase({ title: 'Re-check case' });
+    const e = await rv.addEntity(cid, { entity_type: 'phone', value: '8135550199' });
+    const add = (type, src, text, extra) => rv.addObservation(cid, Object.assign({ entity_id: e, source_type: type, source_url_or_location: src, content_text: text }, extra || {}));
+    await add('tip', 'Emailed tip from neighbor', 'Tip about the phone');
+    await add('ad', 'https://classifieds.example/listing/123', 'Ad seen');
+    await add('ad', 'https://classifieds.example/listing/123/', 'Same ad again, trailing slash');
+    await add('ad', 'javascript:alert(1)', 'Fake link source');
+    await add('field_note', 'secret-safehouse.example', 'Classified sighting', { classified: true });
+    const out = await rv.exportTip(cid, { quick_check: [] });
+    const at = out.html.indexOf('Where to re-check');
+    const section = out.html.slice(at, out.html.indexOf('</section>', at));
+    assert(at > 0, 'section missing');
+    assert(section.split('classifieds.example/listing/123').length - 1 === 2, 'the ad should be listed once (link text + href)');
+    assert(section.includes('<a class="mono" href="https://classifieds.example/listing/123" rel="noopener noreferrer">'), 'URL should be a safe clickable link');
+    assert(section.includes('2 facts'), 'the ad should count both facts');
+    assert(!/href="javascript:/i.test(out.html), 'javascript: must never become a link');
+    assert(section.includes('Emailed tip from neighbor') && !section.includes('href="Emailed'), 'non-URL sources are plain text');
+    assert(!out.html.includes('secret-safehouse') && /Classified observation.{0,20}withheld/.test(section), 'Classified source must be withheld but counted');
+    const b = JSON.parse(out.json);
+    assert(b.sources_to_recheck.length === 3, 'bundle should list 3 sources, got ' + b.sources_to_recheck.length);
+    assert(!out.json.includes('secret-safehouse'), 'Classified source leaked into the JSON bundle');
+    await rv.lock();
+  });
+
   await check('The hash chain checks out from the first record to the last', () => {
     const r = vault.verifyCase(caseId);
     assert(r.ok, r.problems.join('; '));
