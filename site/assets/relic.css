@@ -302,3 +302,19 @@ kbd { border: 1px solid var(--fg); border-radius: 3px; padding: 0 .35rem; }
 .tiers .card h3 { margin-top: .5rem; }
 .tiers .card.planned { background: transparent; border-style: dashed; }
 .tiers .card.planned .tag { color: var(--muted); }
+
+/* ---------- Brand assets page ---------- */
+.brandkit .caution { border-left: 4px solid var(--accent); padding: .25rem 0 .25rem 1rem; margin: 1rem 0 2rem; }
+.brandkit .caution h2 { font-size: 1.2rem; margin-bottom: .4rem; }
+.assets { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); margin: 1rem 0 1.25rem; }
+.asset { margin: 0; border: 1px solid var(--line); }
+.asset img { display: block; margin: 2rem auto; max-width: calc(100% - 2rem); height: auto; }
+.asset.light { background: #fafafa; }
+.asset.dark { background: #0e0e0f; }
+.asset figcaption { background: var(--card); border-top: 1px solid var(--line); padding: .7rem .9rem; font-size: .88rem; color: var(--muted); }
+.asset figcaption a { font-family: var(--mono); font-size: .82rem; }
+.snippet { font-family: var(--mono); font-size: .85rem; background: var(--card); border: 1px solid var(--line); padding: .9rem 1rem; margin: .5rem 0 1.25rem; overflow-x: auto; white-space: pre-wrap; }
+blockquote.snippet { font-family: var(--sans); font-size: .98rem; white-space: normal; }
+.swatches { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.swatch { display: block; height: 4rem; border: 1px solid var(--line); margin-bottom: .5rem; }
+.small { font-size: .85rem; color: var(--muted); }
