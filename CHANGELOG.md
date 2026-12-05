@@ -2,6 +2,12 @@
 
 ## 0.2.1 (not released yet)
 
+- **Photos from DARKROOM.** A case has two new buttons:
+  - **Copy case ID**, to paste into DARKROOM so both tools file under the same case.
+  - **Import from DARKROOM**, which reads a "Send to RELIC" bundle. RELIC checks the format, the case ID and every file's fingerprint (sha256) before importing anything, and removes location and camera data from every photo again.
+
+  Each photo becomes an observation with the photo shown under it. Sending the same item again updates it, and the earlier version stays in the history. Photos marked Classified in DARKROOM (victims, possible minors) go into the Classified tier: hidden until the logged unlock, and never in tip exports. The tip export has a new "Include photos" option. Photos are encrypted, each with its own key, and kept outside the database so saves stay fast. Vaults with photos still have no readable header; vaults without photos keep the old file layout. (Migration 0003; contract: `docs/INTEROP.md`.)
+
 - **Mission and tiers.** The README and website explain the three tiers of sharing (individual: available now; team and partner: planned), and describe RELIC as free, open-source software run for the public good, not for profit.
 - **Network map.** A new **Map** tab on every case draws its people, phones, businesses, places and accounts as connected dots. Solid, dashed and dotted lines show confirmed, probable and possible links. A blue ring marks items also found in another case, and Classified entries are solid dots with no name until revealed. Click or Tab to a dot for its details. The **Connections** page has a map too, of cases and the identifiers they share. It's drawn locally (no libraries, no network) and lays out the same way every time. The text lists remain the main, screen-reader-friendly view.
 - **Connections across cases.** RELIC now spots when a phone, email, username, business or person in one case also appears in another case in your vault, even typed differently. You see a notice on the case, "Also in" links on each entity, a note when you save, and a new **Connections** page listing everything shared. Matching happens only inside your vault. Classified entries match without revealing their value. Older vaults upgrade automatically (new database index, migration 0002).

@@ -1,6 +1,6 @@
 # RELIC ↔ DARKROOM: interoperability contract (v1)
 
-**Status:** v1, agreed by the owner (all five open decisions resolved; see §11). Design only: nothing here is built in either tool yet.
+**Status:** v1, agreed by the owner (all five open decisions resolved; see §11). Built in both tools: DARKROOM's "Send to RELIC" export (its Milestone 8) and RELIC's importer (§7, §10).
 **Scope:** what RELIC and DARKROOM must agree on so DARKROOM media can be sent to RELIC cases. It covers case identifiers, the "Send to RELIC" bundle, shared crypto conventions, and the safety rules both tools enforce.
 **Source:** *DARKROOM Technical Architecture v2 (Ops Gallery Edition)*, reviewed against RELIC v0.2.x.
 
@@ -104,7 +104,7 @@ The bundle **is not encrypted**, so treat it like an exported tip: carry it dire
 
 ## 7. What RELIC does on import
 
-*(Requires RELIC work; see §10.)*
+*(Built: the **Import from DARKROOM** button on a case. Code: `src/core/bundle.js` and `importBundle` in `src/core/vault.js`.)*
 
 1. **The user drops the bundle on a case.** RELIC checks the format, the `relic_case_id` and every `sha256`; anything that doesn't match is rejected.
 2. **Each item becomes an attachment** on an observation, with the caption as the fact text, source type `field_note` (or `ad` etc., chosen per item), the source `DARKROOM <case_label>` and the `captured_at`. The observation's `attachment_ref` points at the stored image.
@@ -162,7 +162,14 @@ Tailscale's coordination service (run by Tailscale Inc.) sees device names, IP a
 
 ## 10. RELIC changes this contract implies
 
-All of these are for RELIC's team phase, not now:
+All five are built (tests: `tests/darkroom.test.js`). Notes on how:
+
+- Photos are kept in the browser's storage as one entry each, or after the database in a `.relic` file (layout in `docs/CRYPTO.md`, "Vault file"). A save writes only new photos to browser storage and never re-encrypts them.
+- A Classified photo's key is sealed to the Classified tier's key, not wrapped by the case key, so the photo can't be opened without the logged unlock.
+- A correction of a photo observation keeps its photo. Whether a photo is Classified can only be changed in DARKROOM, then sent again.
+- On import, RELIC removes EXIF/GPS, XMP and comment sections from every JPEG again, and accepts only JPEGs.
+
+The original list:
 
 1. **Attachment storage:**
    - store images as separate encrypted blobs (their own IndexedDB entries, or files next to the vault file in file mode), each with its own key wrapped by the case key, and referenced by `attachment_ref`;

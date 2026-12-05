@@ -72,8 +72,25 @@ module.exports = async function cryptoTests(rc) {
     const db = rc.seal(vk, rc.utf8('db bytes'), C.AD_VAULT_DB);
     const file = rc.packVaultFile(salt, wrapped, db);
     const parts = rc.unpackVaultFile(file);
-    assert(rc.toHex(parts.salt) === rc.toHex(salt) && rc.toHex(parts.sealedDb) === rc.toHex(db));
+    assert(rc.toHex(parts.salt) === rc.toHex(salt) && rc.toHex(parts.wrappedVaultKey) === rc.toHex(wrapped));
+    assert(rc.toHex(rc.splitVaultFile(vk, parts.rest).sealedDb) === rc.toHex(db) && rc.splitVaultFile(vk, parts.rest).blobs.size === 0);
     assertThrows(() => rc.unpackVaultFile(new Uint8Array(20)), /not a RELIC vault/);
+  });
+
+  await check('With photos, the layout is encrypted too: the parts come back only with the vault key', () => {
+    const salt = rc.newSalt(); const vk = rc.newKey();
+    const wrapped = rc.wrapKey(rc.newKey(), vk, C.AD_VAULT_KEY);
+    const db = rc.seal(vk, rc.utf8('db bytes'), C.AD_VAULT_DB);
+    const id1 = rc.uuid(), id2 = rc.uuid(), p1 = rc.randomBytes(300), p2 = rc.randomBytes(5);
+    const file = rc.packVaultFile(salt, wrapped, db, new Map([[id1, p1], [id2, p2]]), vk);
+    const text = Buffer.from(file).toString('latin1');
+    assert(!text.includes(id1) && !text.includes(id2), 'photo IDs must not be readable in the file');
+    const rest = rc.unpackVaultFile(file).rest, back = rc.splitVaultFile(vk, rest);
+    assert(rc.toHex(back.sealedDb) === rc.toHex(db) && back.blobs.size === 2 && rc.toHex(back.blobs.get(id1)) === rc.toHex(p1) && rc.toHex(back.blobs.get(id2)) === rc.toHex(p2));
+    // With the wrong key, the file reads as the old layout, and the database then fails to open.
+    const wrong = rc.splitVaultFile(rc.newKey(), rest);
+    assert(wrong.blobs.size === 0);
+    assertThrows(() => rc.open(vk, wrong.sealedDb, C.AD_VAULT_DB), /Decryption failed|failed/i);
   });
 
   await check('Record fingerprints (hash chain) are deterministic and change if any field changes', () => {

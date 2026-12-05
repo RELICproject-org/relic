@@ -314,3 +314,46 @@ Checked: no outside requests, all images load, and no sideways scrolling on a ph
 1. **Matches are suggestions, not conclusions.** Common business or person names can match by coincidence. The notice says so, and nothing is linked automatically.
 2. **The map gets crowded on big cases.** It shows the 60 most-connected items and says how many it left out; the lists remain complete. Very dense cases may still look busy.
 3. **Speed on very large vaults.** Each case page checks every entity against the whole vault. It's instant at the sizes RELIC is used at today, but worth revisiting if a vault ever holds thousands of entities.
+
+## Task 13 — Photos from DARKROOM (0.2.1, unreleased)
+
+**What it does.**
+- **Copy case ID** on every case: paste it into DARKROOM when setting up the same case there, so both tools file under one ID.
+- **Import from DARKROOM** on every case: choose the "Send to RELIC" zip. Before anything is imported, RELIC checks:
+  - that it really is a DARKROOM bundle, for this case;
+  - every file's fingerprint (sha256), so a changed or damaged file is caught;
+  - that every file is a JPEG photo.
+
+  One problem rejects the whole bundle; nothing is half-imported.
+- **Location data is removed again.** DARKROOM already strips it, but RELIC removes location (GPS), camera and comment data from every photo on import too, in case a bundle was made by hand.
+- **Each photo becomes an observation** about an entity you choose, with the caption as the fact and the photo shown underneath (click for full size).
+- **Sending the same item again updates it.** The new version replaces the old one on screen; the old one stays in the history.
+- **Classified items** (victims, possible minors) go into the Classified tier. They stay hidden until the logged unlock, and are never in a tip.
+- **The tip export** has an "Include photos" option. Classified photos are never included.
+
+**How the photos are stored.**
+- Each photo is encrypted with its own key, and kept outside the database. In browser storage, each photo is its own entry, so saves stay fast however many photos there are.
+- In a `.relic` file, the photos come after the database. The file still has no readable label or header: without the passphrase, it looks like random bytes.
+- Vaults with no photos are saved exactly as before.
+
+**How it was checked.**
+- `npm test` is now 83 checks. The new ones cover:
+  - an import round trip;
+  - a changed file rejected;
+  - a bundle for another case rejected;
+  - a non-photo rejected;
+  - location data removed;
+  - Classified photos hidden, logged when opened, and never in a tip;
+  - re-sending supersedes;
+  - corrections keep the photo;
+  - a re-zipped bundle still imports;
+  - photos survive reopening and backups;
+  - a missing or swapped photo is caught;
+  - browser storage writes only new photos;
+  - photo vaults still look random.
+- A real-browser run imported a bundle, showed the photo, re-imported it (nothing new), exported a tip with one photo (the Classified one left out), and reloaded the page: the photos came back from browser storage. 0 network requests, 0 errors. A zip written by DARKROOM's own code imports cleanly.
+
+**Three fragile parts.**
+1. **Memory.** While the vault is open, all its photos (encrypted) are held in memory, and a `.relic` file is rewritten whole on each save. Fine for dozens of photos. With hundreds, saves to a USB stick get slower; send fewer, better photos.
+2. **Older RELIC versions can't open a vault with photos.** They read it as damaged. Vaults without photos are unaffected. Update every computer before importing photos.
+3. **Re-sending overrides a correction.** If you correct a photo's caption in RELIC, then DARKROOM sends the same item again with a different caption, DARKROOM's caption becomes current. Your correction stays in the history.

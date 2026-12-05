@@ -99,7 +99,9 @@
     return h('form', { class: 'panel', onsubmit: function (e) {
       e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'Unlocking…';
       wait().then(function () {
-        return R.vault.open({ SQL: A.SQL, adapter: R.storage.browser, pack: A.pack, passphrase: pass.value, fileBytes: stored });
+        return R.storage.browser.loadBlobs().then(function (blobs) {
+          return R.vault.open({ SQL: A.SQL, adapter: R.storage.browser, pack: A.pack, passphrase: pass.value, fileBytes: stored, blobs: blobs });
+        });
       }).then(function (v) { pass.value = ''; enter(v, R.storage.browser); })
         .catch(function (e2) { err.textContent = e2.message; btn.disabled = false; btn.textContent = 'Unlock'; pass.select(); });
     } },
@@ -244,7 +246,7 @@
   }
 
   function enter(v, adapter) {
-    A.vault = v; A.adapter = adapter; A.view = 'cases'; A.caseId = null; A.revealed = {}; A.lastActivity = Date.now();
+    A.vault = v; A.adapter = adapter; A.view = 'cases'; A.caseId = null; A.revealed = {}; forgetPhotos(); A.lastActivity = Date.now();
     v.onSaveState(function () { renderSaveStatus(); });
     if (adapter.kind === 'memory') adapter.onchange = renderSaveStatus;
     renderShell();
@@ -311,7 +313,7 @@
   }
   function doLock(message) {
     D.closeAllModals();
-    var v = A.vault; A.vault = null; A.adapter = null; A.revealed = {};
+    var v = A.vault; A.vault = null; A.adapter = null; A.revealed = {}; forgetPhotos();
     appRoot(); // remove all case content from the page immediately
     (v ? v.lock() : Promise.resolve()).then(function () { return renderUnlock(message || 'Vault locked.'); });
   }
@@ -424,6 +426,8 @@
       h('button', { class: 'btn', type: 'button', onclick: function () { R.forms.newEntity(A.caseId); } }, '+ Entity'),
       h('button', { class: 'btn', type: 'button', disabled: curEnt.length < 2 || !curObs.length, title: curEnt.length < 2 ? 'Needs at least two entities' : null, onclick: function () { R.forms.newRelationship(A.caseId); } }, 'Link entities'),
       h('button', { class: 'btn', type: 'button', onclick: function () { R.forms.newIndicator(A.caseId); } }, 'Create indicator'),
+      h('button', { class: 'btn', type: 'button', onclick: function () { R.forms.importDarkroom(A.caseId); } }, 'Import from DARKROOM'),
+      h('button', { class: 'btn ghost', type: 'button', onclick: function () { R.forms.copyCaseId(A.caseId); } }, 'Copy case ID'),
       h('button', { class: 'btn primary', type: 'button', onclick: function () { R.forms.exportTip(A.caseId); } }, 'Cover Page: export tip')));
 
     var chk = v.verifyCase(A.caseId);
@@ -471,6 +475,38 @@
     else historyTab(panel, data);
   }
 
+  // ---- photos (decrypted only while shown; the object URLs are dropped on lock) ----
+  var photoUrls = {};
+  function forgetPhotos() { Object.keys(photoUrls).forEach(function (k) { if (photoUrls[k].url) URL.revokeObjectURL(photoUrls[k].url); }); photoUrls = {}; }
+  function photoUrl(o) {
+    var k = o.attachment_ref;
+    if (!photoUrls[k]) {
+      try {
+        var a = A.vault.attachment(A.caseId, o.record_id);
+        photoUrls[k] = { url: URL.createObjectURL(new Blob([a.bytes], { type: a.type })) };
+        a.bytes.fill(0);
+      } catch (e) { photoUrls[k] = { error: e.message }; }
+    }
+    return photoUrls[k];
+  }
+  function photoFigure(o) {
+    var p = photoUrl(o), m = o.attachment || {};
+    var notes = [m.kind === 'video_frame' ? 'Frame from a DARKROOM video' : 'Photo from DARKROOM',
+      m.media_captured_at ? 'taken ' + X.fmtDateTime(m.media_captured_at) : null,
+      m.operative_redaction ? 'teammates blurred' : null, m.produced ? 'finished cut' : null].filter(Boolean).join(' · ');
+    if (p.error) return h('p', { class: 'error small' }, p.error);
+    return h('figure', { class: 'photo' },
+      h('button', { class: 'photo-open', type: 'button', 'aria-label': 'Open the photo full size', onclick: function () {
+        D.modal(function (close) {
+          return h('div', { class: 'photo-full' }, h('h2', { id: 'dlg-title', class: 'visually-hidden' }, 'Photo'),
+            h('img', { src: p.url, alt: o.sealed ? 'Classified photo' : 'Photo: ' + (o.content_text || '') }),
+            h('p', { class: 'small muted' }, notes),
+            h('div', { class: 'form-actions' }, h('button', { class: 'btn primary', type: 'button', onclick: close }, 'Close')));
+        });
+      } }, h('img', { src: p.url, alt: 'Photo', loading: 'lazy' })),
+      h('figcaption', { class: 'small muted' }, notes));
+  }
+
   function revealButton(rec) {
     return h('button', { class: 'btn small ghost', type: 'button', onclick: function () { R.forms.revealClassified(A.caseId, rec.record_id); } }, 'Reveal');
   }
@@ -494,6 +530,7 @@
           o.superseded_by ? h('span', { class: 'tag' }, 'replaced by a correction') : null),
         hidden ? h('p', { class: 'content muted' }, 'Hidden. Reveal to view (the reveal is logged).') : h('p', { class: 'content' + (o.sealed ? ' revealed' : '') }, text),
         hidden ? null : h('p', { class: 'src' }, 'Source: ' + src),
+        o.attachment_ref ? (hidden ? h('p', { class: 'small muted' }, 'Has a Classified photo.') : photoFigure(o)) : null,
         h('div', { class: 'item-actions' },
           hidden ? revealButton(o) : null,
           o.superseded_by ? null : h('button', { class: 'btn small ghost', type: 'button', onclick: function () { R.forms.quickCapture({ caseId: A.caseId, correct: o }); } }, 'Correct')));
@@ -614,7 +651,7 @@
 
     grid.appendChild(h('section', { class: 'panel' }, h('h2', null, 'Classified'),
       h('p', { class: 'small' }, v.isClassifiedUnlocked() ? 'Classified fields are unlocked for this session. Each item you reveal is still logged.' : 'Classified fields are locked. Revealing one asks for your passphrase again, and is logged.'),
-      v.isClassifiedUnlocked() ? h('button', { class: 'btn', type: 'button', onclick: function () { v.lockClassified(); A.revealed = {}; D.toast('Classified fields locked.'); A.refresh(); } }, 'Lock Classified now') : null));
+      v.isClassifiedUnlocked() ? h('button', { class: 'btn', type: 'button', onclick: function () { v.lockClassified(); A.revealed = {}; forgetPhotos(); D.toast('Classified fields locked.'); A.refresh(); } }, 'Lock Classified now') : null));
 
     var results = h('div', { 'aria-live': 'polite' });
     grid.appendChild(h('section', { class: 'panel' }, h('h2', null, 'Integrity'),

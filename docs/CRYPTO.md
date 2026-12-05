@@ -36,6 +36,16 @@ Classified PUBLIC key (stored in the vault) ──crypto_box_seal──▶ Class
 salt_v (16) ‖ wrapped vault key (24 nonce + 32 + 16 tag = 72) ‖ sealed SQLite database (24 + n + 16)
 ```
 
+With photos (imported from DARKROOM), the photos follow the database, then two more sealed parts:
+
+```
+… ‖ sealed SQLite database ‖ sealed photo 1 ‖ sealed photo 2 ‖ … ‖ sealed index (photo ids and lengths) ‖ sealed layout (database and index lengths; 24 + 8 + 16 = 48)
+```
+
+The layouts are told apart by trying to open the last 48 bytes as a layout record (AD `relic/v1/vault-layout`) with the vault key; the index uses AD `relic/v1/vault-index`. A file without photos is written in the first layout, so older versions still open it.
+
+Each photo has its own random key. The photo is sealed with AD `relic/v1/attachment|<case_id>|<attachment_id>`. Its key is wrapped by the case key with AD `relic/v1/attachment-key|<case_id>|<attachment_id>`, or, for a Classified photo, sealed to the Classified tier's public key. The `attachments` table holds the wrapped keys, sizes and SHA-256 fingerprints, and the observation showing the photo carries the same fingerprint, so the case's hash chain covers the photo's content. The history check confirms each photo is present and the right size. Opening a photo checks its fingerprint. In browser storage, each photo is its own IndexedDB entry, so a save writes only the database and new photos.
+
 No header, magic bytes or version field: the file is indistinguishable from random (tested with a byte-distribution chi-square check and a known-plaintext search). The trade-off is that Argon2 parameters and format version are fixed constants: a future change needs a trial-open-with-old-params migration path. `format_version` *is* stored inside the encrypted database.
 
 Inside the decrypted SQLite database, each record row stores its human-readable content only as a per-case AEAD ciphertext (`payload`). The plain columns (ids, timestamps, sequence numbers, hashes, foreign keys) are visible only after the outer layer is removed.

@@ -146,10 +146,27 @@
   //   salt (16) || wrapped vault key (24 nonce + 32 key + 16 tag = 72) || sealed database (24 + n + 16)
   var WRAPPED_KEY_LEN = C.NONCE_BYTES + C.KEY_BYTES + C.TAG_BYTES;
 
-  function packVaultFile(salt, wrappedVaultKey, sealedDb) {
+  // Layout 1 (no photos):  salt | wrapped vault key | sealed database
+  // Layout 2 (with photos): salt | wrapped vault key | sealed database | sealed photo 1 | sealed photo 2 | ...
+  //                         | sealed index (photo ids and lengths) | sealed layout (database and index lengths, 48 bytes)
+  // Every part after the salt is ciphertext, so the file still has no readable header and looks like
+  // random bytes. The two layouts are told apart by trying to open the last 48 bytes as a layout
+  // record with the vault key. Each photo is sealed under its own key (see vault.js); the list of
+  // photos that belong to the vault is in the sealed database, so a missing or swapped photo is caught.
+  var LAYOUT_LEN = C.NONCE_BYTES + 8 + C.TAG_BYTES;
+  function u32(n) { return new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]); }
+  function readU32(b, at) { return ((b[at] << 24) >>> 0) + (b[at + 1] << 16) + (b[at + 2] << 8) + b[at + 3]; }
+  function packVaultFile(salt, wrappedVaultKey, sealedDb, blobs, vaultKey) {
     if (salt.length !== C.SALT_BYTES || wrappedVaultKey.length !== WRAPPED_KEY_LEN) throw new Error('Bad vault parts');
-    return concat([salt, wrappedVaultKey, sealedDb]);
+    if (!blobs || !blobs.size) return concat([salt, wrappedVaultKey, sealedDb]);
+    if (!vaultKey) throw new Error('Packing photos needs the vault key');
+    var parts = [salt, wrappedVaultKey, sealedDb], index = [];
+    blobs.forEach(function (bytes, id) { parts.push(bytes); index.push([id, bytes.length]); });
+    var sealedIndex = seal(vaultKey, utf8(JSON.stringify(index)), C.AD_VAULT_INDEX);
+    parts.push(sealedIndex, seal(vaultKey, concat([u32(sealedDb.length), u32(sealedIndex.length)]), C.AD_VAULT_LAYOUT));
+    return concat(parts);
   }
+  // Splits the salt and wrapped key off (needed before the passphrase is checked).
   function unpackVaultFile(bytes) {
     if (!(bytes instanceof Uint8Array) || bytes.length < C.SALT_BYTES + WRAPPED_KEY_LEN + C.NONCE_BYTES + C.TAG_BYTES) {
       throw RelicAuthError('This is not a RELIC vault file, or it is damaged.');
@@ -157,8 +174,25 @@
     return {
       salt: bytes.slice(0, C.SALT_BYTES),
       wrappedVaultKey: bytes.slice(C.SALT_BYTES, C.SALT_BYTES + WRAPPED_KEY_LEN),
-      sealedDb: bytes.slice(C.SALT_BYTES + WRAPPED_KEY_LEN)
+      rest: bytes.subarray(C.SALT_BYTES + WRAPPED_KEY_LEN)
     };
+  }
+  // With the vault key: the sealed database and the photos ({ sealedDb, blobs: Map(id -> sealed bytes) }).
+  function splitVaultFile(vaultKey, rest) {
+    var layout = null;
+    if (rest.length > LAYOUT_LEN) {
+      try { layout = open(vaultKey, rest.subarray(rest.length - LAYOUT_LEN), C.AD_VAULT_LAYOUT); } catch (e) { layout = null; }
+    }
+    if (!layout || layout.length !== 8) return { sealedDb: rest.slice(), blobs: new Map() };
+    var dbLen = readU32(layout, 0), ixLen = readU32(layout, 4), ixAt = rest.length - LAYOUT_LEN - ixLen;
+    if (ixAt < dbLen) throw RelicAuthError('This RELIC vault file is damaged.');
+    var index = JSON.parse(fromUtf8(open(vaultKey, rest.subarray(ixAt, ixAt + ixLen), C.AD_VAULT_INDEX)));
+    var at = dbLen, blobs = new Map();
+    index.forEach(function (e) {
+      if (at + e[1] > ixAt) throw RelicAuthError('This RELIC vault file is damaged.');
+      blobs.set(e[0], rest.slice(at, at += e[1]));
+    });
+    return { sealedDb: rest.slice(0, dbLen), blobs: blobs };
   }
 
   // ---- memory hygiene ------------------------------------------------------------------
@@ -175,7 +209,7 @@
     seal: seal, open: open, sealJSON: sealJSON, openJSON: openJSON, wrapKey: wrapKey, unwrapKey: unwrapKey,
     newBoxKeyPair: newBoxKeyPair, sealBox: sealBox, openBox: openBox,
     sha256Hex: sha256Hex, canonicalJSON: canonicalJSON, chainHash: chainHash, derivativeHash: derivativeHash,
-    packVaultFile: packVaultFile, unpackVaultFile: unpackVaultFile, WRAPPED_KEY_LEN: WRAPPED_KEY_LEN,
+    packVaultFile: packVaultFile, unpackVaultFile: unpackVaultFile, splitVaultFile: splitVaultFile, WRAPPED_KEY_LEN: WRAPPED_KEY_LEN,
     memzero: memzero
   };
 
