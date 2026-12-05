@@ -33,6 +33,8 @@
   function recordAd(table, id, caseId) { return 'relic/v1/record|' + table + '|' + id + '|' + caseId; }
   function caseKeyAd(caseId) { return 'relic/v1/case-key|' + caseId; }
   function auditAd(id) { return 'relic/v1/audit|' + id; }
+  function attKeyAd(caseId, id) { return C.AD_ATTACHMENT_KEY + '|' + caseId + '|' + id; }
+  function attAd(caseId, id) { return C.AD_ATTACHMENT + '|' + caseId + '|' + id; }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
   // ---- small SQL helpers ------------------------------------------------------
@@ -78,13 +80,18 @@
       s.db.exec('PRAGMA foreign_keys = ON'); // sql.js export() resets connection pragmas
       var sealed = rc.seal(s.vaultKey, bytes, C.AD_VAULT_DB);
       rc.memzero(bytes);
-      var file = rc.packVaultFile(s.salt, s.wrappedVK, sealed);
-      s.lastFile = file;
+      s.lastSealed = sealed;
+      // Photos are already sealed under their own keys, so a save never re-encrypts them. Browser
+      // storage keeps each photo as its own entry (saveParts writes only the new ones); a .relic file
+      // carries them after the database.
+      var write = s.adapter.saveParts
+        ? function () { return s.adapter.saveParts(rc.packVaultFile(s.salt, s.wrappedVK, sealed), s.blobs); }
+        : function () { return s.adapter.save(rc.packVaultFile(s.salt, s.wrappedVK, sealed, s.blobs, s.vaultKey)); };
       // Saves run one after another. A failed save (e.g. USB stick unplugged) must not block later
       // saves, and must not make the action that triggered it look failed: the change is already in
       // memory. So failures are recorded and reported via onSaveState, and the next save retries
       // with the newest file (which contains everything).
-      var attempt = s.saveChain.catch(function () {}).then(function () { return s.adapter.save(file); });
+      var attempt = s.saveChain.catch(function () {}).then(write);
       s.saveChain = attempt;
       return attempt.then(function () { s.saveError = null; notifySave(); },
         function (e) { s.saveError = e; notifySave(); });
@@ -125,6 +132,7 @@
         run(s.db, 'INSERT INTO ' + table + ' (' + cols.join(',') + ') VALUES (' + cols.map(function () { return '?'; }).join(',') + ')', vals);
         run(s.db, 'INSERT INTO chain (case_id, seq, record_table, record_id) VALUES (?,?,?,?)', [caseId, seq, table, id]);
         if (opts.supersedes) run(s.db, 'UPDATE ' + table + ' SET superseded_by = ? WHERE record_id = ?', [id, opts.supersedes]);
+        if (opts.within) opts.within();
         if (opts.audit) audit(opts.audit.event, opts.audit.details);
       });
       var rec = Object.assign({}, body, { record_id: id, case_id: caseId, seq: seq, created_at: created_at,
@@ -295,9 +303,15 @@
         var old = c.byId[input.supersedes];
         if (!old || old._table !== 'observations') throw RelicError('The entry being corrected was not found.');
         if (old.superseded_by) throw RelicError('That entry has already been corrected.');
+        // A correction keeps the entry's photo. The photo's Classified protection is set when it is
+        // imported, so it can't be switched here.
+        if (old.attachment_ref && !!input.classified !== !!old.sealed) {
+          throw RelicError('This entry has a photo from DARKROOM. To change whether it is Classified, change it in DARKROOM and send it again.');
+        }
       }
       var body = { entity_id: ent.record_id, source_type: input.source_type, source_url_or_location: src, content_text: text,
         captured_by: s.settings.display_name, attachment_ref: null, derivative_hash: ent.derivative_hash, supersedes: input.supersedes || null };
+      if (old && old.attachment_ref) { body.attachment_ref = old.attachment_ref; body.attachment = clone(old.attachment); }
       var rec = append(caseId, 'observations', body, { classified: !!input.classified, supersedes: input.supersedes || null });
       return persist().then(function () { return rec.record_id; });
     };
@@ -344,6 +358,99 @@
       return persist().then(function () { return rec.record_id; });
     };
 
+    // ---- photos from DARKROOM (docs/INTEROP.md §7) ----
+    function attachmentRow(id) { var r = q(s.db, 'SELECT * FROM attachments WHERE attachment_id = ?', [id]); return r[0] || null; }
+    // The newest version of the observation showing DARKROOM item assetId, if any.
+    function fromDarkroom(c, assetId) {
+      return current(c.observations).filter(function (o) { return o.attachment && o.attachment.darkroom_asset_id === assetId; })[0] || null;
+    }
+    function itemText(it) { return it.caption || (it.kind === 'video' ? 'Video frame from DARKROOM (the video itself stays in DARKROOM).' : 'Photo from DARKROOM.'); }
+    function sameAsBefore(o, it) {
+      var classified = it.sensitivity === 'classified';
+      return o.attachment.sha256 === it.sha256 && !!o.sealed === classified && (classified || o.content_text === itemText(it)) &&
+        o.attachment.operative_redaction === it.operative_redaction && o.attachment.produced === it.produced;
+    }
+
+    // What importing would do, so the screen can say it before anything is written.
+    self.previewBundle = function (caseId, bundle) {
+      live();
+      var c = caseOf(caseId), out = { added: 0, updated: 0, unchanged: 0, classified: 0 };
+      bundle.items.forEach(function (it) {
+        var old = fromDarkroom(c, it.darkroom_asset_id);
+        if (!old) out.added++; else if (sameAsBefore(old, it)) out.unchanged++; else out.updated++;
+        if (it.sensitivity === 'classified') out.classified++;
+      });
+      return out;
+    };
+
+    // Import a checked bundle (from RELIC.bundle.read) into a case. Each item becomes an observation
+    // with the photo attached. Re-sent items supersede their earlier observation (the old one stays in
+    // the history); unchanged items are skipped. Classified items go into the Classified tier: their
+    // text is sealed like any Classified observation, and the photo's key is sealed to the Classified
+    // key, so the photo can't be opened without the logged unlock.
+    // input: { entity_id (for new items), source_type }.
+    self.importBundle = function (caseId, bundle, input) {
+      live();
+      input = input || {};
+      var c = caseOf(caseId), plan = self.previewBundle(caseId, bundle);
+      var source = ('DARKROOM ' + (bundle.case_label || '')).trim();
+      var st = s.pack.source_types.map(function (x) { return x.id; });
+      var sourceType = input.source_type || 'field_note';
+      if (st.indexOf(sourceType) < 0) throw RelicError('Choose a source type.');
+      var ent = c.byId[input.entity_id];
+      if (plan.added && (!ent || ent._table !== 'entities' || ent.superseded_by)) throw RelicError('Choose what these photos are about.');
+      bundle.items.forEach(function (it) {
+        if (it.bytes.length > C.MAX_ATTACHMENT_BYTES) throw RelicError('A photo is too large to store.');
+        if (rc.sha256Hex(it.bytes) !== it.sha256) throw RelicError('A photo changed after it was checked. Import the bundle again.');
+      });
+      var ids = [];
+      bundle.items.forEach(function (it) {
+        var old = fromDarkroom(c, it.darkroom_asset_id);
+        if (old && sameAsBefore(old, it)) return;
+        var classified = it.sensitivity === 'classified', attId = rc.uuid(), key = rc.newKey(), created = now();
+        var sealed = rc.seal(key, it.bytes, attAd(caseId, attId));
+        var wrapped = classified ? rc.sealBox(s.rPub, key) : rc.wrapKey(c.key, key, attKeyAd(caseId, attId));
+        rc.memzero(key);
+        var on = old ? c.byId[old.entity_id] : ent;
+        var body = { entity_id: on.record_id, source_type: old ? old.source_type : sourceType, source_url_or_location: source,
+          content_text: itemText(it), captured_by: s.settings.display_name, attachment_ref: attId,
+          attachment: { kind: it.kind === 'video' ? 'video_frame' : 'photo', sha256: it.sha256, byte_length: it.bytes.length,
+            darkroom_asset_id: it.darkroom_asset_id, media_captured_at: it.captured_at, operative_redaction: it.operative_redaction, produced: it.produced },
+          derivative_hash: on.derivative_hash, supersedes: old ? old.record_id : null };
+        var rec = append(caseId, 'observations', body, { classified: classified, supersedes: old ? old.record_id : null, within: function () {
+          run(s.db, 'INSERT INTO attachments (attachment_id, case_id, created_at, classified, wrapped_key, byte_length, sha256) VALUES (?,?,?,?,?,?,?)',
+            [attId, caseId, created, classified ? 1 : 0, wrapped, it.bytes.length, it.sha256]);
+        } });
+        s.blobs.set(attId, sealed);
+        ids.push(rec.record_id);
+      });
+      audit('darkroom_imported', { case_id: caseId, added: plan.added, updated: plan.updated, unchanged: plan.unchanged, classified: plan.classified });
+      return persist().then(function () { return { added: plan.added, updated: plan.updated, unchanged: plan.unchanged, classified: plan.classified, records: ids }; });
+    };
+
+    // The photo attached to an observation, decrypted. Classified photos need the Classified unlock,
+    // and every view of one is written to the activity log.
+    self.attachment = function (caseId, recordId) {
+      live();
+      var c = caseOf(caseId), o = c.byId[recordId];
+      if (!o || !o.attachment_ref) throw RelicError('That entry has no photo.');
+      var row = attachmentRow(o.attachment_ref), blob = s.blobs.get(o.attachment_ref), key;
+      if (!row || row.case_id !== caseId) throw RelicError('This photo\'s record is missing from the vault.');
+      if (!blob) throw RelicError('This photo is missing from the vault file. Restore it from a backup.');
+      if (row.classified) {
+        if (!s.rPriv) throw RelicError('Classified fields are locked. Unlock them first.');
+        key = rc.openBox(s.rPub, s.rPriv, row.wrapped_key);
+      } else key = rc.unwrapKey(c.key, row.wrapped_key, attKeyAd(caseId, row.attachment_id));
+      var bytes;
+      try { bytes = rc.open(key, blob, attAd(caseId, row.attachment_id)); }
+      catch (e) { throw RelicError('This photo failed its integrity check (damaged or altered).'); }
+      finally { rc.memzero(key); }
+      var h = rc.sha256Hex(bytes);
+      if (h !== row.sha256 || !o.attachment || h !== o.attachment.sha256) throw RelicError('This photo doesn\'t match the case history (damaged or altered).');
+      if (row.classified) { audit('classified_viewed', { case_id: caseId, record: 'attachments/' + row.attachment_id }); persist(); }
+      return { bytes: bytes, type: 'image/jpeg', classified: !!row.classified };
+    };
+
     // ---- integrity ----
     // Re-reads every record of a case straight from the database, decrypts it, and recomputes the chain.
     self.verifyCase = function (caseId) {
@@ -368,6 +475,23 @@
       var total = 0;
       TABLES.forEach(function (t) { total += q(s.db, 'SELECT COUNT(*) AS n FROM ' + t + ' WHERE case_id = ?', [caseId])[0].n; });
       if (total !== links.length) problems.push('There are records outside the case history (' + total + ' records, ' + links.length + ' in history).');
+      // Photos: each one is referenced by exactly one observation, has its encrypted file, and matches
+      // the fingerprint in the history. (Opening a photo also re-checks its content.)
+      // (A correction of a photo entry shows the same photo, so one photo can have several entries.)
+      var refs = {};
+      c.observations.forEach(function (o) { if (o.attachment_ref) (refs[o.attachment_ref] = refs[o.attachment_ref] || []).push(o); });
+      q(s.db, 'SELECT attachment_id, classified, byte_length, sha256 FROM attachments WHERE case_id = ?', [caseId]).forEach(function (a) {
+        var list = refs[a.attachment_id], blob = s.blobs.get(a.attachment_id);
+        if (!list) { problems.push('A photo is outside the case history.'); return; }
+        delete refs[a.attachment_id];
+        list.forEach(function (o) {
+          if (!o.attachment || o.attachment.sha256 !== a.sha256 || o.attachment.byte_length !== a.byte_length) problems.push('Record #' + o.seq + '\'s photo doesn\'t match its fingerprint.');
+          if (!!o.sealed !== !!a.classified) problems.push('Record #' + o.seq + '\'s photo has the wrong Classified setting.');
+        });
+        if (!blob) problems.push('Record #' + list[0].seq + '\'s photo is missing from the vault file.');
+        else if (blob.length !== a.byte_length + C.NONCE_BYTES + C.TAG_BYTES) problems.push('Record #' + list[0].seq + '\'s photo is damaged.');
+      });
+      Object.keys(refs).forEach(function (id) { problems.push('Record #' + refs[id][0].seq + '\'s photo record is missing.'); });
       return { ok: problems.length === 0, count: links.length, head_hash: links.length ? prev : C.GENESIS_HASH, problems: problems };
     };
 
@@ -423,9 +547,22 @@
       options = options || {};
       var data = self.getCase(caseId), chain = self.verifyCase(caseId);
       var answers = (s.pack.quick_check || []).map(function (question, i) { return { question: question, answer: !!(options.quick_check && options.quick_check[i]) }; });
-      var ctx = { data: data, settings: clone(s.settings), pack: s.pack, quick_check: answers, chain: chain, now: now() };
+      // Photos, only when asked for, and never Classified ones (their observations are withheld anyway;
+      // the attachment's own flag is checked too).
+      var photos = {}, photoCount = 0;
+      if (options.include_photos) {
+        data.observations.forEach(function (o) {
+          if (o.superseded_by || o.sealed || !o.attachment_ref) return;
+          var row = attachmentRow(o.attachment_ref);
+          if (!row || row.classified) return;
+          var a = self.attachment(caseId, o.record_id);
+          photos[o.record_id] = 'data:image/jpeg;base64,' + rc.toB64(a.bytes);
+          rc.memzero(a.bytes); photoCount++;
+        });
+      }
+      var ctx = { data: data, settings: clone(s.settings), pack: s.pack, quick_check: answers, chain: chain, now: now(), photos: photos };
       var out = { html: X.buildTipHTML(ctx), json: JSON.stringify(X.buildBundle(ctx), null, 2), filename: X.filename(data.summary.title, now()) };
-      audit('tip_exported', { case_id: caseId, history_fingerprint: chain.head_hash, quick_check: answers.map(function (a) { return a.answer; }) });
+      audit('tip_exported', { case_id: caseId, history_fingerprint: chain.head_hash, quick_check: answers.map(function (a) { return a.answer; }), photos: photoCount });
       var p = options.mark_referred ? self.updateCase(caseId, { mark_referred: true }) : persist();
       return p.then(function () { return out; });
     };
@@ -434,7 +571,9 @@
     self.backupFile = function () {
       live();
       audit('backup_downloaded');
-      return persist().then(function () { return s.lastFile; });
+      var saving = persist(); // seals the database now (s.lastSealed), including the log entry above
+      var file = rc.packVaultFile(s.salt, s.wrappedVK, s.lastSealed, s.blobs, s.vaultKey);
+      return saving.then(function () { return file; });
     };
 
     // Save status, and a manual retry ("Save now") for when a save failed.
@@ -451,7 +590,7 @@
       rc.memzero(s.vaultKey); if (s.rPriv) rc.memzero(s.rPriv);
       s.cases.forEach(function (c) { rc.memzero(c.key); });
       try { s.db.close(); } catch (e) { /* already closed */ }
-      s.cases = new Map(); s.db = null; s.vaultKey = null; s.rPriv = null; s.settings = {}; s.locked = true;
+      s.cases = new Map(); s.blobs = new Map(); s.db = null; s.vaultKey = null; s.rPriv = null; s.settings = {}; s.locked = true;
       return done;
     };
 
@@ -487,12 +626,17 @@
     s.rWrapped = getMeta(s.db, 'restricted_private_wrapped');
     s.derivSalt = rc.fromUtf8(getMeta(s.db, 'derivative_salt'));
     s.settings = rc.openJSON(s.vaultKey, getMeta(s.db, 'settings'), C.AD_SETTINGS);
+    // Keep only the photo sections this vault's database lists; anything else in the file is ignored
+    // (and dropped at the next save).
+    var known = {};
+    q(s.db, 'SELECT attachment_id FROM attachments').forEach(function (r) { known[r.attachment_id] = true; });
+    s.blobs.forEach(function (b, id) { if (!known[id]) s.blobs.delete(id); });
   }
 
   function baseState(opts) {
     if (!opts.SQL || !opts.adapter || !opts.pack) throw RelicError('Vault needs SQL, adapter and pack.');
     return { SQL: opts.SQL, adapter: opts.adapter, pack: opts.pack, now: opts.now || Date.now,
-      saveChain: Promise.resolve(), locked: false, rPriv: null, lastFile: null, saveError: null, onSave: null };
+      saveChain: Promise.resolve(), locked: false, rPriv: null, lastSealed: null, blobs: new Map(), saveError: null, onSave: null };
   }
 
   // Create a brand-new vault. Two Argon2id derivations (vault + Classified tier), so this takes ~1 second.
@@ -533,10 +677,12 @@
     } catch (e) {
       return Promise.reject(RelicError('Wrong passphrase, or this is not a RELIC vault file.'));
     } finally { if (root) rc.memzero(root); }
-    var dbBytes;
-    try { dbBytes = rc.open(s.vaultKey, parts.sealedDb, C.AD_VAULT_DB); }
+    var dbBytes, inner;
+    try { inner = rc.splitVaultFile(s.vaultKey, parts.rest); dbBytes = rc.open(s.vaultKey, inner.sealedDb, C.AD_VAULT_DB); }
     catch (e) { rc.memzero(s.vaultKey); return Promise.reject(RelicError('The vault file is damaged: it failed its integrity check.')); }
     s.salt = parts.salt; s.wrappedVK = parts.wrappedVaultKey;
+    s.blobs = inner.blobs;
+    if (opts.blobs) opts.blobs.forEach(function (b, id) { if (!s.blobs.has(id)) s.blobs.set(id, b); });
     s.db = new s.SQL.Database(dbBytes);
     rc.memzero(dbBytes);
     migrate(s.db);

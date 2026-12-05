@@ -388,7 +388,7 @@ function testClock(start) { let t = start; const f = () => t; f.advance = (ms) =
     await uv.lock();
     const ov = await V.open({ SQL, adapter: fileAdapter(file), pack, passphrase: PASS, fileBytes: new Uint8Array(fs.readFileSync(file)) });
     const odb = ov._unsafeDbForTests();
-    assert(odb.exec('PRAGMA user_version')[0].values[0][0] === 2, 'schema should be at version 2');
+    assert(odb.exec('PRAGMA user_version')[0].values[0][0] === 3, 'schema should be at the latest version (3)');
     assert(odb.exec("SELECT name FROM sqlite_master WHERE name = 'idx_entities_derivative_hash'").length === 1, 'index missing after upgrade');
     await ov.lock();
   });
@@ -428,6 +428,8 @@ function testClock(start) { let t = start; const f = () => t; f.advance = (ms) =
   await check('The app version in the code matches package.json', () => {
     assert(C.APP_VERSION === require('../package.json').version, C.APP_VERSION + ' vs ' + require('../package.json').version);
   });
+
+  await require('./darkroom.test.js')({ SQL, V, rc, C, pack, PASS });
 
   // ------------------------------------------------------------------
   heading('Release packaging');

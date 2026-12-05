@@ -81,10 +81,16 @@
       return '<tr><th>' + esc(k) + '</th><td>' + groups[k].map(esc).join('<br>') + '</td></tr>';
     }).join('');
 
+    // Photos arrive as data: URLs built by the vault (only for non-Classified observations, only when
+    // the volunteer ticked "include photos"). Nothing else may become an image source.
+    var photos = {};
+    Object.keys(ctx.photos || {}).forEach(function (k) { if (/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(ctx.photos[k])) photos[k] = ctx.photos[k]; });
+    var hasPhotos = Object.keys(photos).length > 0;
     var obsRows = obs.map(function (o) {
       var src = o.sealed ? 'Withheld' : (isUrl(o.source_url_or_location) ? '<span class="mono">' + esc(o.source_url_or_location) + '</span>' : esc(o.source_url_or_location));
       return '<tr><td class="mono nowrap">' + esc(fmtDate(o.captured_at)) + '<br><span class="age">' + esc(F.ageLabel(o.captured_at, now)) + '</span></td>' +
         '<td>' + (o.sealed ? '<em>Classified: withheld</em>' : esc(o.content_text)) +
+        (photos[o.record_id] ? '<figure><img src="' + photos[o.record_id] + '" alt="Photo for this observation"></figure>' : '') +
         '<div class="meta">About: ' + esc(byId[o.entity_id] ? entityName(byId[o.entity_id]) : '') + ' · ' + esc(label(pack.source_types, o.source_type)) + ' · ' + src + ' · noted by ' + esc(o.captured_by) + '</div></td></tr>';
     }).join('');
 
@@ -110,7 +116,7 @@
 
     return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-      '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">' +
+      '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'' + (hasPhotos ? '; img-src data:' : '') + '">' +
       '<meta name="referrer" content="no-referrer">' +
       '<title>Tip summary: ' + esc(s.title) + '</title><style>' + TIP_CSS + '</style></head><body><main>' +
       '<header><p class="kicker mono">TIP SUMMARY · prepared ' + esc(fmtDateTime(now)) + '</p>' +
@@ -146,6 +152,7 @@
     '.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}footer{margin-top:22px;border-top:1px solid #111;padding-top:10px}footer p{margin:0 0 4px}',
     '.recheck .grp th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#555;font-weight:600;padding-top:10px}',
     '.recheck td:first-child{word-break:break-all}.recheck a{color:#1f3a8a}',
+    'figure{margin:8px 0 4px}figure img{display:block;max-width:100%;max-height:320px;border:1px solid #e3e3e3}@media print{figure{break-inside:avoid}}',
     '@media (max-width:600px){.two{grid-template-columns:1fr}}@media print{main{padding:0}body{font-size:12px}}'
   ].join('');
 
@@ -153,7 +160,7 @@
   // (they are shared deliberately, separately). Classified values are withheld.
   function scrub(r) {
     var o = JSON.parse(JSON.stringify(r));
-    if (o.sealed) { delete o.sealed; o.withheld_fields = o.classified_fields; }
+    if (o.sealed) { delete o.sealed; delete o.attachment; delete o.attachment_ref; o.withheld_fields = o.classified_fields; }
     delete o.classified_fields;
     return o;
   }

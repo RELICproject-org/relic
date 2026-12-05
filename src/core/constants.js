@@ -23,6 +23,16 @@
     AD_VAULT_DB: 'relic/v1/vault-db',
     AD_RESTRICTED_KEY: 'relic/v1/restricted-key',
     AD_SETTINGS: 'relic/v1/settings',
+    // Photos (attachments): each has its own key. Both labels end in |caseId|attachmentId.
+    AD_ATTACHMENT_KEY: 'relic/v1/attachment-key',
+    AD_ATTACHMENT: 'relic/v1/attachment',
+
+    // Vault files with photos carry them after the database, with an encrypted layout record at the
+    // end (see packVaultFile). The file still has no readable header. Files without photos keep the
+    // original layout, so they still open in older RELIC versions.
+    AD_VAULT_LAYOUT: 'relic/v1/vault-layout',
+    AD_VAULT_INDEX: 'relic/v1/vault-index',
+    MAX_ATTACHMENT_BYTES: 30 * 1024 * 1024,
 
     GENESIS_HASH: '0000000000000000000000000000000000000000000000000000000000000000',
 

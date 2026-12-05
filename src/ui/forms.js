@@ -306,12 +306,15 @@
     D.modal(function (close) {
       var checks = pack.quick_check.map(function (q) { return D.checkbox(q, false); });
       var mark = D.checkbox('Mark this case as "referral sent" now', data.summary.status !== 'referral_sent');
+      // Photos that may go in the tip: current, not Classified. (Classified ones never do.)
+      var nPhotos = data.observations.filter(function (o) { return !o.superseded_by && !o.sealed && o.attachment_ref; }).length;
+      var photos = nPhotos ? D.checkbox('Include photos (' + nPhotos + '). Classified photos are never included.', false) : null;
       var err = h('p', { class: 'error', role: 'alert' });
       var done = h('div', { 'aria-live': 'polite' });
       var go = h('button', { class: 'btn primary', type: 'submit', autofocus: true }, 'Export tip');
       return h('form', { onsubmit: guard(err, function () {
         go.disabled = true;
-        return V().exportTip(caseId, { quick_check: checks.map(function (c) { return c.input.checked; }), mark_referred: mark.input.checked })
+        return V().exportTip(caseId, { quick_check: checks.map(function (c) { return c.input.checked; }), mark_referred: mark.input.checked, include_photos: !!(photos && photos.input.checked) })
           .then(function (out) {
             D.download(out.filename + '.html', out.html, 'text/html');
             setTimeout(function () { D.download(out.filename + '.json', out.json, 'application/json'); }, 400);
@@ -326,11 +329,85 @@
       }) }, h('h2', { id: 'dlg-title' }, 'Cover Page: export tip'),
         h('p', { class: 'small' }, 'Makes a one-page summary a detective can scan in 30 seconds, plus a data file. Classified items are left out. Law enforcement validates everything independently.'),
         h('fieldset', { style: null, class: 'panel' }, h('legend', { class: 'tag' }, 'Quick check (optional, ~10 seconds)'), checks.map(function (c) { return c.el; })),
-        h('div', { style: null }, mark.el), err, done,
+        h('div', { style: null }, mark.el), photos ? h('div', null, photos.el) : null, err, done,
         h('div', { class: 'form-actions' }, h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Cancel'), go));
     });
   }
 
-  R.forms = { quickCapture: quickCapture, newCase: newCase, newEntity: newEntity, newRelationship: newRelationship,
+  // ---------------------------------------------------------------- DARKROOM bundles (docs/INTEROP.md §7)
+  function copyCaseId(caseId) {
+    function show() {
+      D.modal(function (close) {
+        var box = h('input', { type: 'text', readonly: true, value: caseId, class: 'mono', 'aria-label': 'Case ID', onfocus: function (e) { e.target.select(); } });
+        return h('div', null, h('h2', { id: 'dlg-title' }, 'Case ID'),
+          h('p', { class: 'small' }, 'Copy this and paste it into DARKROOM when you set up the case there. It is only an ID: it contains nothing about the case.'),
+          box, h('div', { class: 'form-actions' }, h('button', { class: 'btn primary', type: 'button', onclick: close }, 'Done')));
+      });
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(caseId).then(function () { D.toast('Case ID copied. Paste it into DARKROOM when you set up the case there.'); }, show);
+      }
+    } catch (e) { /* fall through */ }
+    show();
+  }
+
+  function importDarkroom(caseId) {
+    var ents = entityOptions(caseId);
+    D.modal(function (close) {
+      var file = h('input', { type: 'file', accept: '.zip,application/zip' });
+      var err = h('div', { class: 'error', role: 'alert' });
+      var plan = h('div', { 'aria-live': 'polite' });
+      var go = h('button', { class: 'btn primary', type: 'submit', disabled: true }, 'Import');
+      var bundle = null, entSel = null, srcSel = null;
+      function fail(e) {
+        D.clear(err); bundle = null; go.disabled = true; D.clear(plan);
+        err.appendChild(h('p', null, e && e.message ? e.message : String(e)));
+        if (e && e.problems && e.problems.length) {
+          err.appendChild(h('ul', { class: 'small' }, e.problems.slice(0, 12).map(function (p) { return h('li', null, p); })));
+          if (e.problems.length > 12) err.appendChild(h('p', { class: 'small' }, '…and ' + (e.problems.length - 12) + ' more.'));
+        }
+      }
+      file.addEventListener('change', function () {
+        D.clear(err); D.clear(plan); bundle = null; go.disabled = true;
+        var f = file.files && file.files[0];
+        if (!f) return;
+        plan.appendChild(h('p', { class: 'small muted' }, 'Checking the bundle…'));
+        f.arrayBuffer().then(function (ab) { return R.bundle.read(new Uint8Array(ab), caseId); }).then(function (b) {
+          bundle = b; D.clear(plan);
+          var p = V().previewBundle(caseId, b), n = b.items.length;
+          plan.appendChild(h('div', { class: 'notice' },
+            h('p', null, h('strong', null, n + ' item' + (n === 1 ? '' : 's') + ' checked.'), ' ',
+              [p.added ? p.added + ' new' : null, p.updated ? p.updated + ' updated (the earlier version stays in the history)' : null, p.unchanged ? p.unchanged + ' already imported, unchanged' : null].filter(Boolean).join(', ') + '.'),
+            p.classified ? h('p', { class: 'small' }, A().classifiedBadge(), ' ' + p.classified + ' marked Classified in DARKROOM (a victim or possible minor). They go into the Classified tier: hidden until the logged unlock, and never in tip exports.') : null,
+            h('p', { class: 'small' }, 'Location and camera data were removed from every photo.')));
+          if (p.added) {
+            if (!ents.length) { fail(new Error('This case has no entities yet. Add one first (who or what these photos are about), then import.')); return; }
+            entSel = D.select(ents, ents[0].value, { required: true });
+            srcSel = D.select(A().pack.source_types.map(function (t) { return { value: t.id, label: t.label }; }), 'field_note');
+            plan.appendChild(D.field('The new photos are about', entSel, 'Each photo becomes an observation about this entity. You can correct any of them later.'));
+            plan.appendChild(D.field('Source type', srcSel));
+          }
+          go.disabled = !(p.added || p.updated);
+          if (go.disabled) plan.appendChild(h('p', { class: 'small' }, 'Nothing new to import.'));
+        }).catch(fail);
+      });
+      return h('form', { onsubmit: guard(err, function () {
+        if (!bundle) return;
+        go.disabled = true; go.textContent = 'Importing…';
+        return V().importBundle(caseId, bundle, { entity_id: entSel && entSel.value, source_type: srcSel && srcSel.value }).then(function (r) {
+          bundle = null; close();
+          toastSaved('Imported from DARKROOM: ' + [r.added ? r.added + ' new' : null, r.updated ? r.updated + ' updated' : null].filter(Boolean).join(', ') + '. Now delete the bundle file.');
+          A().refresh();
+        }, function (e) { go.disabled = false; go.textContent = 'Import'; throw e; });
+      }) }, h('h2', { id: 'dlg-title' }, 'Import from DARKROOM'),
+        h('p', { class: 'small' }, 'Choose the "Send to RELIC" zip made in DARKROOM for this case. RELIC checks the case ID and every file before importing anything. Photos are encrypted into this vault.'),
+        h('p', { class: 'notice amber small' }, 'The bundle file itself is NOT encrypted. Carry it on a USB stick or local folder only, never by email or chat, and delete it after importing.'),
+        D.field('Bundle (.zip)', file), err, plan,
+        h('div', { class: 'form-actions' }, h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Cancel'), go));
+    });
+  }
+
+  R.forms = { quickCapture: quickCapture, copyCaseId: copyCaseId, importDarkroom: importDarkroom, newCase: newCase, newEntity: newEntity, newRelationship: newRelationship,
     newIndicator: newIndicator, revealClassified: revealClassified, exportTip: exportTip };
 })(globalThis);
