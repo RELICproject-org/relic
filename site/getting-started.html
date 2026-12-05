@@ -39,6 +39,7 @@
           <li><a href="#cases">Read your cases at a glance</a></li>
           <li><a href="#classified">Keep sensitive details Classified</a></li>
           <li><a href="#tip">Send a tip</a></li>
+          <li><a href="#darkroom">Add photos from DARKROOM (teams)</a></li>
           <li><a href="#saving">Saving, backups and USB sticks</a></li>
           <li><a href="#habits">Good habits</a></li>
           <li><a href="#help">If something goes wrong</a></li>
@@ -68,7 +69,7 @@
       <ol>
         <li>Double-click the zip to unzip it. Put the folder wherever suits you: your Desktop, Documents, or <strong>a USB stick</strong>.</li>
         <li>Open the folder and double-click <code>START-HERE.html</code>, then click <strong>Open RELIC</strong>.</li>
-        <li>Use <strong>Chrome, Edge or Brave</strong> if you can: they can keep your vault in a file on a USB stick. Firefox works too, with one small difference (explained in <a href="#saving">step 8</a>). Safari hasn't been tested yet, so on a Mac without Chrome, use Firefox.</li>
+        <li>Use <strong>Chrome, Edge or Brave</strong> if you can: they can keep your vault in a file on a USB stick. Firefox works too, with one small difference (explained in <a href="#saving">step 9</a>). Safari hasn't been tested yet, so on a Mac without Chrome, use Firefox.</li>
       </ol>
       <p class="note">RELIC never connects to the internet. There is no account, no sign-up, and nobody, including the people who make RELIC, can see your cases.</p>
     </section>
@@ -156,8 +157,26 @@
       <p>The tip is a well-organized heads-up, not a finished investigation. Law enforcement validates all information independently.</p>
     </section>
 
+    <section id="darkroom" class="step">
+      <h2><span class="num">8</span> Add photos from DARKROOM (teams)</h2>
+      <p>If your team uses <strong>DARKROOM</strong>, the team's private encrypted photo gallery, you can bring selected photos into a RELIC case. Each one becomes an observation with the photo shown under it. This needs RELIC 0.2.1 or later.</p>
+      <ol>
+        <li><strong>Link the case once.</strong> In RELIC, open the case and click <strong>Copy case ID</strong>. The team lead pastes it into DARKROOM when creating the case there (<strong>New case → RELIC case ID</strong>). It's only an ID: it says nothing about the case.</li>
+        <li><strong>In DARKROOM</strong>, open the case, tap <strong>Select</strong>, pick the photos, and tap <strong>Send to RELIC</strong>. Save the zip straight to a USB stick or a local folder.</li>
+        <li><strong>In RELIC</strong>, open the same case and click <strong>Import from DARKROOM</strong>. Choose the zip, pick who or what the photos are about, then click <strong>Import</strong>.</li>
+        <li><strong>Delete the zip</strong> from the USB stick or Downloads folder.</li>
+      </ol>
+      <p>RELIC checks the zip is for this case and that no file was changed on the way, and it removes location and camera data from every photo. If anything doesn't match, nothing is imported.</p>
+      <ul>
+        <li>Photos marked <strong>Classified</strong> in DARKROOM (victims, possible minors) arrive Classified in RELIC: hidden until you re-enter your passphrase, and never in tips.</li>
+        <li>Sending the same photo again (for example after a teammate was blurred) updates it. The earlier version stays in the case history.</li>
+        <li>When you export a tip, tick <strong>Include photos</strong> to add them. Classified photos are never included.</li>
+      </ul>
+      <p class="note warn">The zip from DARKROOM is <strong>not encrypted</strong>. Carry it on a USB stick or keep it in a local folder only, never by email or chat, and delete it after importing. Update RELIC on every computer that opens this vault before importing photos: older versions can't open a vault that contains photos.</p>
+    </section>
+
     <section id="saving" class="step">
-      <h2><span class="num">8</span> Saving, backups and USB sticks</h2>
+      <h2><span class="num">9</span> Saving, backups and USB sticks</h2>
       <div class="shot-row">
         <figure class="shot narrow"><img src="assets/guide/settings.png" alt="The Where your vault is saved panel with a Download encrypted backup button." width="512" height="380" loading="lazy"></figure>
         <div>
@@ -179,7 +198,7 @@
     </section>
 
     <section id="habits" class="step">
-      <h2><span class="num">9</span> Good habits</h2>
+      <h2><span class="num">10</span> Good habits</h2>
       <ul class="checklist">
         <li>Use a long passphrase (four or five words), and never let the browser save it.</li>
         <li>Use a dedicated browser profile for RELIC, with no extensions.</li>
@@ -193,8 +212,10 @@
     </section>
 
     <section id="help" class="step">
-      <h2><span class="num">10</span> If something goes wrong</h2>
+      <h2><span class="num">11</span> If something goes wrong</h2>
       <dl class="faq">
+        <dt>Another computer says the vault file is damaged, but it opens fine on mine.</dt>
+        <dd>That computer probably has an older RELIC, from before photos could be imported. Download the latest release there and open the vault again.</dd>
         <dt>I forgot my passphrase.</dt>
         <dd>There is no reset and no back door. That's what keeps your cases safe if a laptop is stolen. The vault can't be opened. Start a new one, and write the new passphrase down.</dd>
         <dt>RELIC opened with an empty "Create your vault" screen, but I had cases.</dt>

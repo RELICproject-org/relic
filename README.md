@@ -47,6 +47,16 @@ The illustrated guide is at `site/getting-started.html`. When you create your va
 
 Keep a second copy: **Settings → Download encrypted backup**. There is no passphrase reset.
 
+### Using RELIC with DARKROOM (teams)
+
+[DARKROOM](https://github.com/RELICproject-org/darkroom) is the team's private, encrypted photo gallery, a separate tool hosted on one team member's computer. Its install guide is DARKROOM's `docs/INSTALL.md`.
+
+- **Link a case:** in RELIC, click **Copy case ID**, and paste the ID into DARKROOM when creating the case there.
+- **Bring photos in:** use **Send to RELIC** in DARKROOM, then **Import from DARKROOM** on the same case in RELIC.
+- **Version:** this needs RELIC 0.2.1 or later on every computer that opens the vault.
+- **Guide:** step 8 of the getting-started guide.
+- **Contract between the tools:** [`docs/INTEROP.md`](docs/INTEROP.md).
+
 ### For developers
 
 Needs [Node.js](https://nodejs.org) 18+. No `npm install`; there are no dependencies.
